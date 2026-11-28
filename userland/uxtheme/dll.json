@@ -1,0 +1,17 @@
+{
+  "deps": ["gdi32", "user32", "advapi32", "kernel32", "ntdll"],
+  "base": "0x7FFC40000000",
+  "base_x86": "0x84000000",
+  "ordinals": {
+    "DrawThemeBackgroundEx": 47,
+    "RefreshImmersiveColorPolicyState": 104,
+    "GetIsImmersiveColorUsingHighContrast": 106,
+    "ShouldAppsUseDarkMode": 132,
+    "AllowDarkModeForWindow": 133,
+    "SetPreferredAppMode": 135,
+    "FlushMenuThemes": 136,
+    "IsDarkModeAllowedForWindow": 137,
+    "ShouldSystemUseDarkMode": 138,
+    "IsDarkModeAllowedForApp": 139
+  }
+}

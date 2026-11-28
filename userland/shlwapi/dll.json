@@ -1,0 +1,16 @@
+{
+  "deps": ["user32", "gdi32", "msvcrt", "kernel32", "ntdll"],
+  "base": "0x7FFAD0000000",
+  "base_x86": "0x6C000000",
+  "ordinals": {
+    "ParseURLA": 1,
+    "ParseURLW": 2,
+    "SHCreateMemStream": 12,
+    "GetAcceptLanguagesA": 14,
+    "GetAcceptLanguagesW": 15,
+    "ConnectToConnectionPoint": 168,
+    "IUnknown_GetWindow": 172,
+    "QISearch": 219,
+    "IsOS": 437
+  }
+}

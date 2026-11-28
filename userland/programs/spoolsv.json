@@ -1,0 +1,5 @@
+{
+  "system": true,
+  "sources": ["userland/programs/spoolsv/*.c"],
+  "libs": ["winhttp"]
+}

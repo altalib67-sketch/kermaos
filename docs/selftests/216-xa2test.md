@@ -1,0 +1,1 @@
+| `xa2test [HZ] [MS]`, `xa2test devices [NAME HZ MS]` | XAudio2 2.9 (source and mastering voices, voice and engine callbacks, end of stream, a volume meter in an effect chain), XAudio2 2.7 made with `CoCreateInstance` (a looped buffer through a submix voice), and X3DAudio panning; `devices` lists XAudio2 2.7's devices and plays through 2.9 on the one named |

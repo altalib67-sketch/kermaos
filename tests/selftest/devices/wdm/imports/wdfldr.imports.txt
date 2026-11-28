@@ -1,0 +1,19 @@
+# Import list of wdfldr.sys, extracted from NovaOS's build of Microsoft's KMDF source (tools/kmdf/build_kmdf.py) with
+# tools/ci/check-driver-imports.py --dump (do not edit by hand).  The
+# import-coverage check (the same tool) verifies every ntoskrnl.exe and
+# hal.dll import below is provided by kernel/nt/exports.h, and every
+# wdfldr.sys import by NovaOS's WdfLdr.sys (tools/kmdf/wdfldr.c).
+ntoskrnl.exe	DbgPrintEx
+ntoskrnl.exe	ExAcquireFastMutex
+ntoskrnl.exe	ExAllocatePool2
+ntoskrnl.exe	ExFreePoolWithTag
+ntoskrnl.exe	ExReleaseFastMutex
+ntoskrnl.exe	KeInitializeEvent
+ntoskrnl.exe	RtlEqualUnicodeString
+ntoskrnl.exe	ZwClose
+ntoskrnl.exe	ZwLoadDriver
+ntoskrnl.exe	ZwOpenKey
+ntoskrnl.exe	ZwQueryValueKey
+ntoskrnl.exe	_vsnwprintf
+ntoskrnl.exe	memcmp
+ntoskrnl.exe	memcpy

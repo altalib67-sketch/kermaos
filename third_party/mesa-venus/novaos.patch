@@ -1,0 +1,429 @@
+Binary files mesa-26.2.4/src/compiler/__pycache__/builtin_types.cpython-313.pyc and ../mesa-26.2.4/src/compiler/__pycache__/builtin_types.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/compiler/nir/__pycache__/nir_algebraic.cpython-313.pyc and ../mesa-26.2.4/src/compiler/nir/__pycache__/nir_algebraic.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/compiler/nir/__pycache__/nir_intrinsics.cpython-313.pyc and ../mesa-26.2.4/src/compiler/nir/__pycache__/nir_intrinsics.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/compiler/nir/__pycache__/nir_opcodes.cpython-313.pyc and ../mesa-26.2.4/src/compiler/nir/__pycache__/nir_opcodes.cpython-313.pyc differ
+--- a/src/gallium/drivers/virgl/meson.build
++++ b/src/gallium/drivers/virgl/meson.build
+@@ -28,6 +28,8 @@
+ if not with_platform_windows
+   virgl_deps += libvirgldrm
+   virgl_deps += libvirglvtest
++else
++  virgl_deps += libvirglnova
+ endif
+ 
+ driver_virgl = declare_dependency(
+--- a/src/gallium/meson.build
++++ b/src/gallium/meson.build
+@@ -173,6 +173,8 @@
+   if not with_platform_windows
+     subdir('winsys/virgl/drm')
+     subdir('winsys/virgl/vtest')
++  else
++    subdir('winsys/virgl/nova')
+   endif
+   subdir('drivers/virgl')
+ else
+--- a/src/gallium/targets/wgl/meson.build
++++ b/src/gallium/targets/wgl/meson.build
+@@ -16,7 +16,7 @@
+   ['wgl.c'],
+   vs_module_defs : wgl_def,
+   include_directories : [
+-    inc_include, inc_src, inc_mesa, inc_gallium, inc_gallium_aux, inc_wgl, inc_gallium_winsys, inc_gallium_winsys_sw, inc_gallium_drivers,
++    inc_include, inc_src, inc_mesa, inc_gallium, inc_gallium_aux, inc_wgl, inc_gallium_winsys, inc_gallium_winsys_sw, inc_gallium_drivers, inc_virtio,
+   ],
+   link_whole : [libwgl],
+   link_with : [
+@@ -24,7 +24,7 @@
+   ],
+   dependencies : [
+     dep_ws2_32, idep_nir, idep_mesautil, driver_swrast,
+-    driver_d3d12, driver_zink, winsys_d3d12_wgl
++    driver_d3d12, driver_zink, driver_virgl, winsys_d3d12_wgl
+   ],
+   link_args : gallium_wgl_link_args,
+   name_prefix : '',
+--- a/src/gallium/targets/wgl/wgl.c
++++ b/src/gallium/targets/wgl/wgl.c
+@@ -63,6 +63,12 @@
+ #include "zink/zink_public.h"
+ #endif
+ 
++#ifdef GALLIUM_VIRGL
++#include "virgl/virgl_public.h"
++#include "virgl/nova/virgl_nova_public.h"
++static bool use_virgl = false;
++#endif
++
+ #ifdef GALLIUM_LLVMPIPE
+ static bool use_llvmpipe = false;
+ #endif
+@@ -101,6 +107,16 @@
+          use_zink = true;
+    }
+ #endif
++#ifdef GALLIUM_VIRGL
++   /* (NovaOS: OpenGL on a virtio GPU with 3D, frames shown through @winsys) */
++   if (strcmp(driver, "virgl") == 0) {
++      struct virgl_winsys *vws = virgl_nova_winsys_wrap(winsys);
++      if (vws)
++         screen = virgl_create_screen(vws, NULL);
++      if (screen)
++         use_virgl = true;
++   }
++#endif
+ #ifdef GALLIUM_SOFTPIPE
+    if (strcmp(driver, "softpipe") == 0) {
+       screen = softpipe_create_screen(winsys);
+@@ -122,6 +138,9 @@
+ 
+    const char *const drivers[] = {
+       debug_get_option("GALLIUM_DRIVER", ""),
++#ifdef GALLIUM_VIRGL
++      sw_only ? "" : "virgl",
++#endif
+ #ifdef GALLIUM_D3D12
+       sw_only ? "" : "d3d12",
+ #endif
+@@ -196,6 +215,13 @@
+       screen->flush_frontbuffer(screen, ctx, res, 0, 0, hDC, 0, NULL);
+       return;
+    }
++#endif
++
++#ifdef GALLIUM_VIRGL
++   if (use_virgl) {
++      screen->flush_frontbuffer(screen, ctx, res, 0, 0, hDC, 0, NULL);
++      return;
++   }
+ #endif
+ 
+ #ifdef GALLIUM_SOFTPIPE
+--- a/src/gallium/winsys/virgl/nova/meson.build
++++ b/src/gallium/winsys/virgl/nova/meson.build
+@@ -0,0 +1,10 @@
++# Copyright 2026 NovaOS contributors
++# SPDX-License-Identifier: MIT
++
++libvirglnova = static_library(
++  'virglnova',
++  'virgl_nova_winsys.c',
++  include_directories : [inc_include, inc_src, inc_gallium, inc_gallium_aux, inc_gallium_drivers, inc_virtio],
++  dependencies : [dep_libvirglcommon, idep_mesautil, idep_nir_headers],
++  gnu_symbol_visibility : 'hidden',
++)
+--- a/src/gallium/winsys/virgl/nova/virgl_nova_public.h
++++ b/src/gallium/winsys/virgl/nova/virgl_nova_public.h
+@@ -0,0 +1,18 @@
++/*
++ * Copyright 2026 NovaOS contributors
++ * SPDX-License-Identifier: MIT
++ */
++#ifndef VIRGL_NOVA_PUBLIC_H
++#define VIRGL_NOVA_PUBLIC_H
++
++#include <stdbool.h>
++
++struct virgl_winsys;
++struct sw_winsys;
++
++/* A NovaOS virtio GPU with 3D is there */
++bool virgl_nova_present(void);
++/* A virgl winsys on it, showing frames through @sws (NULL: no such GPU) */
++struct virgl_winsys *virgl_nova_winsys_wrap(struct sw_winsys *sws);
++
++#endif
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/apiexec.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/apiexec.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/glX_XML.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/glX_XML.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/gl_XML.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/gl_XML.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/license.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/license.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/marshal_XML.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/marshal_XML.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/static_data.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/static_data.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/typeexpr.cpython-313.pyc and ../mesa-26.2.4/src/mesa/glapi/glapi/gen/__pycache__/typeexpr.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/main/__pycache__/format_parser.cpython-313.pyc and ../mesa-26.2.4/src/mesa/main/__pycache__/format_parser.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/mesa/main/__pycache__/get_hash_params.cpython-313.pyc and ../mesa-26.2.4/src/mesa/main/__pycache__/get_hash_params.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/util/__pycache__/drirc_gen.cpython-313.pyc and ../mesa-26.2.4/src/util/__pycache__/drirc_gen.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/util/format/__pycache__/u_format_pack.cpython-313.pyc and ../mesa-26.2.4/src/util/format/__pycache__/u_format_pack.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/util/format/__pycache__/u_format_parse.cpython-313.pyc and ../mesa-26.2.4/src/util/format/__pycache__/u_format_parse.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/util/perf/__pycache__/u_trace.cpython-313.pyc and ../mesa-26.2.4/src/util/perf/__pycache__/u_trace.cpython-313.pyc differ
+--- a/src/virtio/vulkan/meson.build
++++ b/src/virtio/vulkan/meson.build
+@@ -124,6 +124,8 @@
+ 
+ if not with_platform_windows
+   libvn_files += files('vn_renderer_vtest.c')
++else
++  libvn_files += files('vn_renderer_nova.c')
+ endif
+ 
+ if system_has_kms_drm
+--- a/src/virtio/vulkan/vn_common.h
++++ b/src/virtio/vulkan/vn_common.h
+@@ -51,6 +51,13 @@
+ 
+ #if DETECT_OS_WINDOWS
+ #include <processthreadsapi.h>
++#include <errno.h>
++#ifndef ETIME
++#define ETIME 62
++#endif
++/* No sync files on Windows: every fd is -1, which counts as signaled */
++static inline int sync_wait(int fd, int timeout) { (void)fd; (void)timeout; return 0; }
++static inline bool sync_valid_fd(int fd) { (void)fd; return false; }
+ #else
+ #include <sys/syscall.h>
+ 
+--- a/src/virtio/vulkan/vn_instance.c
++++ b/src/virtio/vulkan/vn_instance.c
+@@ -47,6 +47,9 @@
+ #ifdef VK_USE_PLATFORM_WAYLAND_KHR
+       .KHR_wayland_surface = true,
+ #endif
++#ifdef VK_USE_PLATFORM_WIN32_KHR
++      .KHR_win32_surface = true,
++#endif
+ #ifdef VK_USE_PLATFORM_XCB_KHR
+       .KHR_xcb_surface = true,
+ #endif
+--- a/src/virtio/vulkan/vn_renderer.h
++++ b/src/virtio/vulkan/vn_renderer.h
+@@ -225,6 +225,24 @@
+                          const VkAllocationCallbacks *alloc,
+                          struct vn_renderer **renderer);
+ 
++#ifdef _WIN32
++VkResult
++vn_renderer_create_nova(struct vn_instance *instance,
++                        const VkAllocationCallbacks *alloc,
++                        struct vn_renderer **renderer);
++
++/* show a CPU image straight from the host's GPU (wsi_device::win32) */
++bool
++vn_renderer_nova_show(VkDevice device,
++                      VkDeviceMemory memory,
++                      uint64_t offset,
++                      uint32_t row_pitch,
++                      uint32_t width,
++                      uint32_t height,
++                      VkFormat format,
++                      void *hwnd);
++#endif
++
+ static inline VkResult
+ vn_renderer_create(struct vn_instance *instance,
+                    const VkAllocationCallbacks *alloc,
+@@ -242,6 +260,8 @@
+          result = vn_renderer_create_vtest(instance, alloc, renderer);
+    }
+    return result;
++#elif defined(_WIN32)
++   return vn_renderer_create_nova(instance, alloc, renderer);
+ #else
+    return vn_renderer_create_vtest(instance, alloc, renderer);
+ #endif
+--- a/src/virtio/vulkan/vn_ring.c
++++ b/src/virtio/vulkan/vn_ring.c
+@@ -186,6 +186,29 @@
+    return vn_ring_ge_seqno(ring, vn_ring_load_head(ring), seqno);
+ }
+ 
++/* (NovaOS) vn_ring_submit_internal() wakes an idle ring at most once per
++ * VN_RING_IDLE_TIMEOUT_NS of the guest's clock.  If that clock runs slower
++ * than the renderer's (a guest whose timer was calibrated badly), a wake-up
++ * can be held back while the renderer's ring thread has just gone idle, and
++ * then nobody wakes it: the wait below would never end.  A wait that goes
++ * on for tens of milliseconds with the ring idle wakes it again (harmless
++ * when the ring is awake or the wake-up was only slow). */
++#define VN_RING_REWAKE_ITERS 32
++
++static void
++vn_ring_rewake(struct vn_ring *ring, uint32_t seqno)
++{
++   if (!(vn_ring_load_status(ring) & VK_RING_STATUS_IDLE_BIT_MESA))
++      return;
++
++   uint32_t notify_ring_data[8];
++   struct vn_cs_encoder local_enc = VN_CS_ENCODER_INITIALIZER_LOCAL(
++      notify_ring_data, sizeof(notify_ring_data));
++   vn_encode_vkNotifyRingMESA(&local_enc, 0, ring->id, seqno, 0);
++   vn_renderer_submit_simple(ring->instance->renderer, notify_ring_data,
++                             vn_cs_encoder_get_len(&local_enc));
++}
++
+ void
+ vn_ring_wait_seqno(struct vn_ring *ring, uint32_t seqno)
+ {
+@@ -196,12 +219,15 @@
+                                           ? VN_RELAX_REASON_RING_SEQNO
+                                           : VN_RELAX_REASON_TLS_RING_SEQNO;
+    struct vn_relax_state relax_state = vn_relax_init(ring->instance, reason);
++   uint32_t rewake = 0;
+    do {
+       if (vn_ring_get_seqno_status(ring, seqno)) {
+          vn_relax_fini(&relax_state);
+          return;
+       }
+       vn_relax(&relax_state);
++      if (++rewake % VN_RING_REWAKE_ITERS == 0)
++         vn_ring_rewake(ring, seqno);
+    } while (true);
+ }
+ 
+@@ -243,12 +269,15 @@
+       /* see the reasoning in vn_ring_wait_seqno */
+       struct vn_relax_state relax_state =
+          vn_relax_init(ring->instance, VN_RELAX_REASON_RING_SPACE);
++      uint32_t rewake = 0;
+       do {
+          vn_relax(&relax_state);
+          if (vn_ring_has_space(ring, size, &head)) {
+             vn_relax_fini(&relax_state);
+             return head;
+          }
++         if (++rewake % VN_RING_REWAKE_ITERS == 0)
++            vn_ring_rewake(ring, ring->cur);
+       } while (true);
+    }
+ }
+--- a/src/virtio/vulkan/vn_wsi.c
++++ b/src/virtio/vulkan/vn_wsi.c
+@@ -186,6 +186,9 @@
+    if (result != VK_SUCCESS)
+       return result;
+ 
++#ifdef _WIN32
++   physical_dev->wsi_device.win32.present_memory = vn_renderer_nova_show;
++#endif
+    physical_dev->wsi_device.supports_scanout = false;
+    physical_dev->wsi_device.supports_modifiers =
+       physical_dev->base.vk.supported_extensions.EXT_image_drm_format_modifier;
+@@ -426,8 +429,19 @@
+    /* Common wsi does queue submit for each chain, so here we can only safely
+     * unlock the queue mutex if presenting to a single chain.
+     */
++#ifdef _WIN32
++   /* NovaOS: never.  The present goes on submitting (the present fence's
++    * empty submit) once this wait is over, while the app, let in by the
++    * unlocked queue, may be inside vkQueueSubmit on the same queue: both
++    * build their batches in queue->storage, and the present fence's sync
++    * was overwritten by the app's, so it was never signaled and DXVK
++    * waited for it forever.  The wait is for work already submitted.
++    */
++   const bool can_unlock_queue = false;
++#else
+    const bool can_unlock_queue =
+       queue->async_present.info->swapchainCount == 1;
++#endif
+    if (can_unlock_queue)
+       simple_mtx_unlock(&queue->async_present.queue_mutex);
+    vn_wsi_chains_unlock(dev, queue->async_present.info, /*all=*/false);
+@@ -451,6 +465,12 @@
+    if (dev->renderer->info.has_implicit_fencing)
+       return;
+ 
++#ifdef _WIN32
++   /* NovaOS: no sync files (sync_wait returns at once), so the queue stays
++    * locked, as in vn_wsi_fence_wait */
++   return;
++#endif
++
+    const pid_t tid = vn_gettid();
+    struct vn_queue *queue = NULL;
+    for (uint32_t i = 0; i < dev->queue_count; i++) {
+--- a/src/vulkan/runtime/vk_instance.c
++++ b/src/vulkan/runtime/vk_instance.c
+@@ -578,9 +578,18 @@
+    return vk_icd_version;
+ }
+ 
++#ifdef VK_ICD_PRESENT_HOOK
++/* (NovaOS: an ICD whose device is missing says so, and the loader moves on) */
++bool VK_ICD_PRESENT_HOOK(void);
++#endif
++
+ PUBLIC VKAPI_ATTR VkResult VKAPI_CALL
+ vk_icdNegotiateLoaderICDInterfaceVersion(uint32_t *pSupportedVersion)
+ {
++#ifdef VK_ICD_PRESENT_HOOK
++   if (!VK_ICD_PRESENT_HOOK())
++      return VK_ERROR_INCOMPATIBLE_DRIVER;
++#endif
+    /* For the full details on loader interface versioning, see
+     * <https://github.com/KhronosGroup/Vulkan-LoaderAndValidationLayers/blob/master/loader/LoaderAndLayerInterface.md>.
+     * What follows is a condensed summary, to help you navigate the large and
+Binary files mesa-26.2.4/src/vulkan/util/__pycache__/vk_entrypoints.cpython-313.pyc and ../mesa-26.2.4/src/vulkan/util/__pycache__/vk_entrypoints.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/vulkan/util/__pycache__/vk_extensions.cpython-313.pyc and ../mesa-26.2.4/src/vulkan/util/__pycache__/vk_extensions.cpython-313.pyc differ
+Binary files mesa-26.2.4/src/vulkan/util/__pycache__/vk_physical_device_features_gen.cpython-313.pyc and ../mesa-26.2.4/src/vulkan/util/__pycache__/vk_physical_device_features_gen.cpython-313.pyc differ
+--- a/src/vulkan/wsi/wsi_common.h
++++ b/src/vulkan/wsi/wsi_common.h
+@@ -145,6 +145,13 @@
+       VkResult (*create_image_memory)(VkDevice device, void *resource,
+                                       const VkAllocationCallbacks *alloc,
+                                       VkDeviceMemory *out);
++      /* NovaOS: show the CPU image in @memory (rows of @row_pitch bytes
++       * from @offset) in window @hwnd straight from the GPU; false: present
++       * it through the GDI */
++      bool (*present_memory)(VkDevice device, VkDeviceMemory memory,
++                             uint64_t offset, uint32_t row_pitch,
++                             uint32_t width, uint32_t height,
++                             VkFormat format, void *hwnd);
+    } win32;
+ 
+    struct {
+--- a/src/vulkan/wsi/wsi_common_win32.cpp
++++ b/src/vulkan/wsi/wsi_common_win32.cpp
+@@ -37,8 +37,8 @@
+ #include "wsi_common_private.h"
+ 
+ #include <dxgi1_4.h>
+-#include <directx/d3d12.h>
+-#include <dxguids/dxguids.h>
++#include <d3d12.h>
++
+ 
+ #include <dcomp.h>
+ 
+@@ -820,11 +820,41 @@
+    if (chain->dxgi)
+       return wsi_win32_queue_present_dxgi(chain, image, damage);
+ 
++   /* A GPU's CPU image (NovaOS: Venus): the copy into it has to be done
++    * (common code waits only for a software device) */
++   if (!chain->base.wsi->sw)
++      chain->base.wsi->WaitForFences(chain->base.device, 1, &chain->base.fences[image_index],
++                                     true, UINT64_MAX);
++
++   /* (NovaOS: the kernel shows it straight from the GPU when it can; Venus
++    * there is a "software" device, without dma-bufs, whose frames common
++    * code has waited for) */
++   if (chain->base.wsi->win32.present_memory &&
++       chain->base.wsi->win32.present_memory(chain->base.device,
++                                             image->base.blit.memory ? image->base.blit.memory
++                                                                     : image->base.memory,
++                                             image->base.offsets[0], image->base.row_pitches[0],
++                                             chain->extent.width, chain->extent.height,
++                                             chain->base.image_info.create.format, chain->wnd)) {
++      wsi_win32_set_image_idle(chain, image);
++      return chain->status;
++   }
++
+    char *ptr = (char *)image->base.cpu_map;
+    char *dptr = (char *)image->sw.ppvBits;
+ 
++   /* (NovaOS: the bitmap is BGRA; an RGBA image, which DXVK picks first
++    * for an 8-bit swap chain, has its red and blue swapped into it) */
++   VkFormat fmt = chain->base.image_info.create.format;
++   bool rgba = fmt == VK_FORMAT_R8G8B8A8_UNORM || fmt == VK_FORMAT_R8G8B8A8_SRGB;
+    for (unsigned h = 0; h < chain->extent.height; h++) {
+-      memcpy(dptr, ptr, chain->extent.width * 4);
++      if (rgba) {
++         const uint32_t *s = (const uint32_t *)ptr;
++         uint32_t *d = (uint32_t *)dptr;
++         for (unsigned x = 0; x < chain->extent.width; x++)
++            d[x] = (s[x] & 0xff00ff00u) | (s[x] >> 16 & 0xffu) | (s[x] & 0xffu) << 16;
++      } else
++         memcpy(dptr, ptr, chain->extent.width * 4);
+       dptr += image->sw.bmp_row_pitch;
+       ptr += image->base.row_pitches[0];
+    }

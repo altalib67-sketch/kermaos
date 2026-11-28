@@ -1,0 +1,10 @@
+{
+  "deps": [
+    "msvcrt",
+    "avrt",
+    "kernel32",
+    "ntdll"
+  ],
+  "base": "0x7FFB30000000",
+  "base_x86": "0x70000000"
+}

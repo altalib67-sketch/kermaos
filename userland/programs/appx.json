@@ -1,0 +1,4 @@
+{
+  "system": true,
+  "libs": ["shlwapi", "bcrypt", "xmllite", "wintrust", "crypt32"]
+}

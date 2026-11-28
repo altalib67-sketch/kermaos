@@ -1,0 +1,5 @@
+{
+  "deps": ["ole32", "kernel32", "ntdll"],
+  "file": "MrmCoreR.dll",
+  "sources": ["mrmcorer", "winrtmap"]
+}

@@ -1,0 +1,37 @@
+# Import list of vioser.sys, extracted from the real signed driver with
+# tools/ci/check-driver-imports.py --dump (do not edit by hand).  The
+# import-coverage check (the same tool) verifies every ntoskrnl.exe and
+# hal.dll import below is provided by kernel/nt/exports.h, and every
+# wdfldr.sys import by NovaOS's WdfLdr.sys (tools/kmdf/wdfldr.c).
+hal.dll	KeStallExecutionProcessor
+ntoskrnl.exe	DbgPrintEx
+ntoskrnl.exe	ExAllocatePoolWithTag
+ntoskrnl.exe	ExFreePoolWithTag
+ntoskrnl.exe	IoAllocateMdl
+ntoskrnl.exe	IoFreeMdl
+ntoskrnl.exe	IoReportTargetDeviceChangeAsynchronous
+ntoskrnl.exe	IoWMIRegistrationControl
+ntoskrnl.exe	KeBugCheck
+ntoskrnl.exe	KeDelayExecutionThread
+ntoskrnl.exe	KeGetCurrentIrql
+ntoskrnl.exe	MmBuildMdlForNonPagedPool
+ntoskrnl.exe	MmGetPhysicalAddress
+ntoskrnl.exe	MmGetSystemRoutineAddress
+ntoskrnl.exe	MmMapIoSpaceEx
+ntoskrnl.exe	MmUnmapIoSpace
+ntoskrnl.exe	RtlAnsiCharToUnicodeChar
+ntoskrnl.exe	RtlAnsiStringToUnicodeString
+ntoskrnl.exe	RtlClearBit
+ntoskrnl.exe	RtlCopyUnicodeString
+ntoskrnl.exe	RtlFindClearBitsAndSet
+ntoskrnl.exe	RtlFreeUnicodeString
+ntoskrnl.exe	RtlGetVersion
+ntoskrnl.exe	RtlInitUnicodeString
+ntoskrnl.exe	RtlInitializeBitMap
+ntoskrnl.exe	RtlTestBit
+ntoskrnl.exe	RtlUnicodeToMultiByteN
+wdfldr.sys	WdfLdrQueryInterface
+wdfldr.sys	WdfVersionBind
+wdfldr.sys	WdfVersionBindClass
+wdfldr.sys	WdfVersionUnbind
+wdfldr.sys	WdfVersionUnbindClass

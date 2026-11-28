@@ -1,0 +1,122 @@
+name: Build image
+'on':
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+      artifact:
+        type: string
+        default: nova-image
+permissions:
+  contents: read
+env:
+  CCACHE_BASEDIR: ${{ github.workspace }}
+  CCACHE_NOHASHDIR: 'true'
+  CCACHE_COMPILERCHECK: content
+  CCACHE_MAXSIZE: 2G
+jobs:
+  image:
+    name: Kernel, userland and image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install build dependencies
+      uses: ./.github/actions/deps
+      with:
+        profile: build
+      timeout-minutes: 25
+    - name: Compiler cache key
+      id: ccache-key
+      run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+    - name: Restore compiler cache
+      id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: ccache-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build_userland.py', 'kernel/CMakeLists.txt')
+          }}-${{ steps.ccache-key.outputs.day }}
+        restore-keys: |
+          ccache-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build_userland.py', 'kernel/CMakeLists.txt') }}-
+          ccache-v4-${{ runner.os }}-${{ runner.arch }}-
+    - name: Restore Firefox installer cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/novaos/firefox
+        key: firefox-${{ runner.os }}-${{ hashFiles('tools/bundle_firefox.py') }}
+    - name: Restore Mesa archive cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/novaos/mesa
+        key: mesa-${{ runner.os }}-${{ hashFiles('tools/bundle_mesa.py') }}
+    - name: Restore the MS-DOS build cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/novaos/msdos
+        key: msdos-v1-${{ hashFiles('tools/msdos/build_msdos.py') }}
+    - name: Fetch release firmware (default firmware set and DSP firmware)
+      run: python3 tools/fetch_firmware.py
+      if: inputs.release
+    - name: Build NovaOS
+      run: |-
+        cmake -S . -B build -G "Unix Makefiles"
+        # kernel_build's output goes to its log files, so every 10 minutes
+        # name the compiles that have run longest (a stuck one shows here)
+        ( while sleep 600; do
+            echo "--- $(date -u +%H:%M) still building; longest-running compiles:"
+            # shellcheck disable=SC2009  # (pgrep cannot sort by run time)
+            ps -eo etimes=,args= --sort=-etimes | grep -E '[c]lang|[l]ld-link' | head -5 | cut -c1-400 || true
+          done ) &
+        watch=$!
+        make -C build -j"$(nproc)" || {
+          tail -100 build/kernel_build-prefix/src/kernel_build-stamp/kernel_build-build-err.log 2>/dev/null || true
+          exit 1
+        }
+        scripts/create-iso.sh build/nova.iso build/bootx64.efi build/kernel.elf
+        python3 tools/ci/image_manifest.py stamp --sha "$GITHUB_SHA"
+        kill "$watch" 2>/dev/null || true
+        ccache -s
+    - name: Save compiler cache
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: ccache-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build_userland.py', 'kernel/CMakeLists.txt')
+          }}-${{ steps.ccache-key.outputs.day }}
+    - name: Keep ${{ inputs.artifact }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact }}
+        path: |-
+          build/nova.img
+          build/nova.iso
+          build/kernel.elf
+          build/bootx64.efi
+          build/ci-image.json
+        if-no-files-found: error
+        retention-days: 14
+    - name: Keep nova-iso
+      uses: actions/upload-artifact@v4
+      with:
+        name: nova-iso
+        path: build/nova.iso
+        if-no-files-found: error
+        retention-days: 14
+    - name: Keep nova-boot
+      uses: actions/upload-artifact@v4
+      with:
+        name: nova-boot
+        path: |-
+          build/kernel.elf
+          build/bootx64.efi
+        if-no-files-found: error
+        retention-days: 14
+    - name: Keep build-diagnostics
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: build-diagnostics
+        path: build/kernel_build-prefix/src/kernel_build-stamp/*err.log
+        if-no-files-found: ignore
+        retention-days: 14

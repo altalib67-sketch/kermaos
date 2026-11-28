@@ -1,0 +1,5 @@
+{
+  "deps": ["ole32", "avrt", "kernel32", "ntdll"],
+  "base": "0x7FFCE0000000",
+  "base_x86": "0x8E000000"
+}

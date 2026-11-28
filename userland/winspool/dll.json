@@ -1,0 +1,16 @@
+{
+  "deps": [
+    "advapi32",
+    "user32",
+    "msvcrt",
+    "kernel32",
+    "ntdll"
+  ],
+  "file": "winspool.drv",
+  "ordinals": {
+    "GetDefaultPrinterA": 201,
+    "SetDefaultPrinterA": 202,
+    "GetDefaultPrinterW": 203,
+    "SetDefaultPrinterW": 204
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "deps": ["shell32", "kernel32", "ntdll"]
+}

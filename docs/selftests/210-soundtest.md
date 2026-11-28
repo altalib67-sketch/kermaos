@@ -1,0 +1,1 @@
+| `soundtest info` (the device IDs, device 0 the default, and the preferred IDs), `tone` (`rate=N` for another rate than 22.05 kHz), `float`, `wasapi`, `godot` (WASAPI the way Godot's driver plays: `IAudioClient3`, `InitializeSharedAudioStream`, a polling thread), `both`, `play FILE`, `ding`, `msgbeep`, `beep` | Sound output (needs an HD Audio card; see below) |

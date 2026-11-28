@@ -1,0 +1,20 @@
+/* mferror.h — Media Foundation's error codes */
+#pragma once
+
+#define MF_E_BUFFERTOOSMALL                ((HRESULT)0xC00D36B1L)
+#define MF_E_INVALIDREQUEST                ((HRESULT)0xC00D36B2L)
+#define MF_E_INVALIDSTREAMNUMBER           ((HRESULT)0xC00D36B3L)
+#define MF_E_INVALIDMEDIATYPE              ((HRESULT)0xC00D36B4L)
+#define MF_E_NOTACCEPTING                  ((HRESULT)0xC00D36B5L)
+#define MF_E_NOT_INITIALIZED               ((HRESULT)0xC00D36B6L)
+#define MF_E_NO_MORE_TYPES                 ((HRESULT)0xC00D36B9L)
+#define MF_E_UNEXPECTED                    ((HRESULT)0xC00D36BBL)
+#define MF_E_INVALIDTYPE                   ((HRESULT)0xC00D36BDL)
+#define MF_E_INVALIDINDEX                  ((HRESULT)0xC00D36BFL)
+#define MF_E_NO_SAMPLE_TIMESTAMP           ((HRESULT)0xC00D36C9L)
+#define MF_E_NO_SAMPLE_DURATION            ((HRESULT)0xC00D36CAL)
+#define MF_E_INVALID_STREAM_DATA           ((HRESULT)0xC00D36CBL)
+#define MF_E_ATTRIBUTENOTFOUND             ((HRESULT)0xC00D36E6L)
+#define MF_E_HW_MFT_FAILED_START_STREAMING ((HRESULT)0xC00D3704L)
+#define MF_E_SHUTDOWN                      ((HRESULT)0xC00D3E85L)
+#define MF_E_TOPO_CODEC_NOT_FOUND          ((HRESULT)0xC00D5212L)

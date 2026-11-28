@@ -1,0 +1,6 @@
+{
+  "x86": true,
+  "msstl": true,
+  "selftest": true,
+  "libs": ["version"]
+}

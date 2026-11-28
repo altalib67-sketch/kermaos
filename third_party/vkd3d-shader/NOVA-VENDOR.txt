@@ -1,0 +1,95 @@
+vkd3d-shader 1.19 (https://gitlab.winehq.org/wine/vkd3d), the HLSL compiler
+Wine ships, used under the GNU Lesser General Public License 2.1 or later
+(LICENSE; COPYING and AUTHORS name the copyright holders).  Source: the
+release tarball vkd3d-1.19.tar.xz from dl.winehq.org/vkd3d/source/.
+
+It is compiled into d3dcompiler_47.dll only (userland/d3dcompiler_47,
+build.py), a separate DLL: NovaOS's own d3dcompiler_47 sources there are
+MIT and call vkd3d-shader only through its public API (vkd3d_shader.h).
+Anyone can change this copy and rebuild that one DLL (tools/build_userland.py
+builds it with the rest of the userland) and put it in C:\Windows\System32
+and SysWOW64 in place of the built one.
+
+Kept: LICENSE, COPYING, AUTHORS, README; libs/vkd3d-shader (all of it);
+libs/vkd3d-common debug.c, error.c, memory.c; the public headers
+vkd3d-shader includes (include/vkd3d_shader.h, vkd3d_types.h,
+vkd3d_windows.h, vkd3d_d3dcommon.h/.idl, vkd3d_d3dx9shader.h/.idl,
+vkd3d_d3d9types.h) and include/private's vkd3d_common.h, vkd3d_memory.h,
+list.h, rbtree.h, spirv_grammar.h and spirv.core.grammar.json.  Left out:
+libvkd3d (Direct3D 12 on Vulkan), libvkd3d-utils, the programs, demos and
+tests.
+
+NovaOS changes (each marked "NovaOS:" in the source): shader model 5.1
+descriptor arrays, which upstream 1.19 (and master as of 2026-10) stops at
+with "Shader model 5.1+ resource array".  A one-dimensional uniform array of
+samplers, textures or UAVs without an initializer is declared as one
+descriptor range (dcl_sampler s0[0:2047], space=0) and may be indexed by any
+expression (s0[r0.x + 0]), the way wgpu's naga writes its sampler heap for
+Direct3D 12 (SamplerState nagaSamplerHeap[2048] picked through a
+StructuredBuffer of indices).  libs/vkd3d-shader/hlsl.y (declare_var) lets
+such arrays through; hlsl_codegen.c accepts a non-constant index for them
+(validate_dereferences), puts it in the register's relative address
+(sm4_generate_vsir_object_reg_index) and declares the whole range once
+(sm4_resource_dcl_range).  Multi-dimensional, unbounded and initialized
+resource arrays, and arrays inside structs, still stop with the upstream
+message.
+
+RWByteAddressBuffer's methods besides Store*(), which upstream 1.19 (and
+master as of 2026-10, which adds only GetDimensions on UAV textures) report
+as "Method 'Load' is not defined on type 'RWByteAddressBuffer'": Load,
+Load2, Load3 and Load4 (ld_raw on the UAV), GetDimensions (bufinfo, the
+size in bytes; also on ByteAddressBuffer, Buffer and RWBuffer, shader model
+5.0 and later) and the Interlocked*() methods (InterlockedAdd, And,
+CompareExchange, CompareStore, Exchange, Max, Min, Or, Xor, with a byte
+offset), as wgpu's naga writes WGSL storage buffers.  GetDimensions on UAV
+textures (no mip level argument) comes too, as upstream master has it.
+libs/vkd3d-shader/hlsl.y (uav_methods, add_interlocked_method_call,
+add_getdimensions_method_call), hlsl_codegen.c (sm4_generate_vsir_instr_ld,
+sm4_generate_vsir_instr_resinfo) and tpf.c (bufinfo written out).  Stores to
+indexed groupshared arrays ("Store to indexed TGSM") came later, below.
+
+A fix taken from upstream (vkd3d master's is_compile_time_const): a const
+local whose initializer loads another local (naga writes every `let` this
+way, as in `const VertexOutput o = _e9;`) was moved into the static
+initializers, which run before the function body, so it read the local
+before anything was stored in it and the shader output garbage.  hlsl.y's
+declare_vars now moves an initializer there only when it is a compile-time
+constant (is_compile_time_const: literals, operators, and loads of synthetic
+variables or of variables the static initializers set, which hlsl.h's new
+hlsl_ir_var.is_compile_time_const marks).
+
+Stores to indexed groupshared arrays, written by NovaOS (vkd3d-shader 1.19
+stopped at "Store to indexed TGSM"; upstream master has them after a larger
+rework of its resource lowering, not taken): naga writes WGSL workgroup
+arrays as groupshared arrays, zero-initialises them whole and stores to
+their elements, as LightCraft's denoise convolution does.  hlsl_codegen.c's
+lower_tgsm_stores lowers a store with a deref path the way the loads already
+were: a groupshared array is a structured TGSM, its first index the
+structure index and the rest of the path a byte offset into the structure
+(store_structured); any other groupshared variable is raw, the whole path a
+byte address (store_raw).  Arrays and structs stored whole are written
+element by element, and a writemask that is not .x, .xy, .xyz or .xyzw is
+split into one store per component (both instructions write consecutive
+dwords).  hlsl.c lets a structured TGSM store carry a byte offset.  Loads of
+a second index (a[i][j]) also used the inner index as the structure index;
+lower_index_load and split_resource_load now take only the outermost index
+as the structure index.
+
+Generated files, made from the tarball (and the change above) as its
+Makefile does, and committed so the build needs neither tool:
+  libs/vkd3d-shader/hlsl.tab.c, hlsl.tab.h      bison 3.8.2 -d hlsl.y
+  libs/vkd3d-shader/preproc.tab.c, preproc.tab.h  bison 3.8.2 -d preproc.y
+  libs/vkd3d-shader/hlsl.yy.c, preproc.yy.c     flex 2.6.4 hlsl.l, preproc.l
+  include/private/vkd3d_version.h               #define VKD3D_VCS_ID "" (a release, not a git checkout)
+(spirv_grammar.h comes in the tarball, made by libs/vkd3d-shader/make_spirv
+from spirv.core.grammar.json.)  To update: unpack a newer tarball over
+these files, run the three generators again and rebuild.
+
+Building it with NovaOS's toolchain (clang for x86_64/i686-pc-windows-msvc,
+NovaOS's own headers and C runtime) needs, in userland/d3dcompiler_47/vkd3d:
+config.h, what vkd3d's configure would find (the GCC builtins and atomics
+clang has, SPIR-V headers in spirv/unified1), and nova_vkd3d.h, included
+before each source: the DXGI_ERROR_* codes and CONTAINING_RECORD that
+NovaOS's Windows headers lack, and a guard so vkd3d_d3dcommon.h does not
+declare IUnknown again.  The SPIR-V back end's headers are
+third_party/spirv-headers (MIT).

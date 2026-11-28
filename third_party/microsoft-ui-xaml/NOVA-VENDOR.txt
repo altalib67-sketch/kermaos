@@ -1,0 +1,501 @@
+Microsoft's XAML framework (WinUI), vendored for NovaOS
+=======================================================
+
+Source: https://github.com/microsoft/microsoft-ui-xaml (MIT, LICENSE),
+commit 866ba81a1c7c644e41fb838c755273e8f73e3a74 (2026-10-15).
+Kept so far, unchanged: dxaml/xcp/dxaml/idl (the framework's API in MIDL 3
+IDL: winrt/ its Windows Runtime types, com/ its classic COM interop
+interfaces), dxaml/xcp/inc/FeatureFlags.h (which IDL features are on),
+dxaml/xcp/components/xamlDiagnostics/idl (XAML diagnostics' IDL), and the
+sources roadmap step 32.3 builds so far with the headers they include: the
+XAML core's lowest component libraries (dxaml/xcp/components: base,
+xstring, criticalsection, dependencyLocator, runtimeEnabledFeatures, com,
+threading, staticpal, qualifiers; the type metadata, metadata and
+metadata/DynamicMetadataStorage;
+CDependencyObject's property system, DependencyObject and its minimal
+DependencyObject/minlib; the value types CValue, flyweight,
+primitiveDependencyObjects, math and theming; the collections, Collection;
+with their MSBuild projects; the resources, deferral, legacy, colors and
+winuri components and the markup parser, core/Parser, with the .props
+files its sources.props imports; the parser's object writer runtime,
+core/Parser/runtime, and the core's resource dictionary,
+core/core/elements' Resources.cpp with the other sources of
+elements.except.vcxproj and its sources.props, and DeferredKeys.cpp; the
+simple properties and name scopes, components/simple and
+components/namescope), pal/common's ctypes.cpp and matrix.cpp (the
+math library's geometry helpers) and MemoryStream, MemoryStreamBuffer,
+refcounting, MsResourceHelpers and UriXStringGetters (the parser's and
+WinURI's), core/dll/services.cpp, the isolated unit tests' stubs and
+metadata mocks (components/unittests/stubs, less seven stubs NovaOS does
+not link, and components/metadata/mocks; xaml_teststubs.lib, linked by
+xamlbasetest), the isolated parser unit tests' mock core services
+(components/parser/unittests, linked by xamlparsetest, with
+dxaml/test/native/inc/XamlLogging.h), the components'
+precompiled header (components/pch), headers from dxaml/xcp/inc, core/inc,
+pal and the components' inc directories those include, the core services
+(core/dll/xcpcore.cpp and xcpcore_namescope.cpp, with core/xcpcore.vcxproj,
+core/hw's MaxTextureSizeProvider.cpp and AtlasRequestProvider.cpp, and the
+headers they include), what CCoreServices::Create makes (core/dll's
+rendertargetbitmapmgr.cpp, core/dethunk/elements/MediaQueue.cpp,
+core/text/common/TextCore.cpp, core/native/text/Common/WinTextCore.cpp with
+its project and precompiled header, core/core/elements/geometry.cpp with
+the elements' lib/elements.vcxproj, components/theminginterop), the
+platform layer (plat/win/browserdesktop's xcpwin.cpp, PlatformServices.cpp,
+WinThreadPool.cpp and early_init.cpp, with its project, sources.props and
+precompiled header), the framework's entry points (dxaml/lib's
+DXamlCore.cpp, DXamlInstanceStorage.cpp, DXamlServices.cpp,
+comTemplateLibrary.cpp, XamlReader.cpp and FrameworkApplication_Partial.cpp,
+winrtgeneratedclasses' XamlReader.g.cpp and FrameworkApplication.g.cpp, with
+lib/sources.props, lib/precomp.h and winrtfoundation/wrtdxamlfoundation.vcxproj,
+then ErrorHelper.cpp and JupiterControl.cpp, then dispatcher.cpp,
+DefaultStyles.cpp, Window_Partial.cpp with winrtgeneratedclasses'
+Window.g.cpp, and DependencyObject.cpp), the control layer
+(control/common/shared's ControlBase.cpp and FrameCounter.cpp with sl/controlBase.vcxproj,
+sl/sources.g.props, sources.props and precomp.h; win/shared's xcpwindow.cpp
+and PendingMessages.cpp with sl/shared.vcxproj, sources.props and precomp.h;
+host/win/browserdesktop/WinBrowserHost.cpp with hostpalplatmisc.vcxproj and
+the top-level precomp.h), the rendering seam under the browser host
+(core/compositor's compositorscheduler.cpp, UIThreadScheduler.cpp,
+windowrendertarget.cpp, RefreshRateInfo.cpp, RefreshAlignedClock.cpp and
+hardwarecommand.cpp; core/hw's CompositorTreeHost.cpp, hwwalk.cpp,
+hwtexturemgr.cpp and hwsurfacecache.cpp with hw.vcxproj and precomp.h;
+core/common/values.cpp; core/error/ErrorService.cpp; plat/win/desktop's
+windowsgraphicsdevicemanager.cpp, d3d11device.cpp, D3D11DeviceInstance.cpp
+and D2DAccelerated.cpp with platwindesktop.vcxproj, but not its precomp.h,
+which names closed headers; components/graphics' WindowsGraphicsDeviceManager.cpp,
+ProjectedShadowManager.cpp and Scheduler.cpp, components/comptree's
+DCompTreeHost.cpp and OfferTracker.cpp and components/brushes'
+WUCBrushManager.cpp, with their lib projects; control/download with its
+project and precomp.hpp; control/common/shared/AsyncDownloadRequestManager.cpp,
+win/shared/UIAHostEnvironmentInfo.cpp and
+host/win/browserdesktop/windwnreq.cpp),
+the value boxer (components/valueboxer's lib, with its project) and the
+lifetime library (components/lifetime's lib, with its project), dxaml/lib's
+StaticStore.cpp and UIAffinityReleaseQueue.cpp, the core's error event
+args (core/error/ErrorEventArgs.cpp), deployment
+(core/packaging/deployment.cpp) and entry points (core/dll/CoreImports.cpp)
+and, for XamlReader.Load end to end (32.3), the element classes
+(core/core/elements and elements2, less the ones that need closed headers:
+svgimagesource, glyphs, imagebrush, swapchainpanel, deferredkeys,
+softwarebitmapsource, xamlislandroot; popup joined with the
+Application.Start part), the text core's TextBlock
+subset (core/text: TextBlock, inlines, runs, inherited properties and
+common/text.cpp), the type table (core/metadata/dynamic), the core's event
+manager (core/dll/eventmgr.cpp), components/elements (CUIElement and
+CFrameworkElement) with its lib project, components/Telemetry's
+GCInstrumentationAggregator.cpp with its project, components/graphics'
+AlphaMask.cpp, ExpressionHelper.cpp, XamlLightTargetIdMap.cpp and
+XamlLightTargetMap.cpp, and dxaml/lib's framework peers for UIElement,
+FrameworkElement, Panel, Grid, TextBlock, Control, ContentControl,
+ButtonBase, Button, Border, ContentPresenter, ResourceDictionary, Style,
+Setter, the templates, the event args and ExternalObjectReference (their
+_Partial.cpp and winrtgeneratedclasses' .g.cpp), with UWPWindowImpl.cpp,
+ContentManager.cpp, DXamlCoreLightup.cpp, FxCallbacks.cpp,
+XamlParserCallbacks.cpp, UtilityFunctions.cpp, JoltClasses.cpp,
+ActivationAPI.cpp and DirectUIXamlQualifiedObject.cpp,
+and, for Application.Start's desktop path (32.3, the end of it),
+dxaml/lib's WindowsXamlManager_Partial.cpp, DebugSettings_Partial.cpp and
+ErrorInfo.cpp with the generated classes of WindowsXamlManager,
+DebugSettings, ApplicationInitializationCallbackParams,
+LaunchActivatedEventArgs and XamlShutdownCompletedOnThreadEventArgs, the
+core's application (core/packaging/application.cpp), visual tree
+(core/dll/VisualTree.cpp), focus manager (core/dll/focusmgr.cpp), time
+manager (core/animation/timemgr.cpp), layout manager (core/layout) and
+input services (core/input: InputServices.cpp,
+DirectManipulationServiceSharedState.cpp, RoutedEventArgs.cpp and the
+focus event args), dxaml/lib's JupiterWindow.cpp and the generated
+XamlIslandRootCollection, control/common/shared/ResourceManager.cpp, and
+components/ContentRoot, components/focus (FocusObserver, FocusProperties,
+FocusSelection, Movement, XYFocus), components/scaling and
+components/AccessKeys (Export, AccessKey, ModeContainer, Parser) with
+their projects, dxaml/lib's comModule.cpp and Factories.g.cpp (the
+framework's table of activation factories, which NovaOS's Windows.UI.Xaml
+faces activate its classes through, step 32.5) with the classes those
+faces reach first: DependencyPropertyHandle.cpp and MetadataAPI.cpp (the
+dependency properties' objects, DependencyProperty.Register),
+PropertyMetadata, ConnectedAnimationRoot's peer and the enums' WinRT
+boxes (winrtgeneratedclasses/Boxes.g.cpp), and
+components/ExtMetadataProvider/inc/XamlLibMetadataProvider.h,
+the framework's control styles and theme resources,
+dxaml/xcp/dxaml/themes/generic.xaml (which
+userland/microsoft_ui_xaml_resources_19h1 splits as Microsoft's
+SplitGenericXaml.cs does, step 32.4), with what loading them builds:
+plat/win/desktop's CommonResourceProvider.cpp (pal/inc's header),
+components/mrt's FilePathResource and FileMappedMemory with their
+project, components/ExtMetadataProvider whole (the framework's metadata
+provider, with SatelliteBase's XamlTypeInfo.h) and dxaml/lib's
+DataTemplate_Partial.cpp and Transition_Partial.cpp with the generated
+DataTemplate, ItemsPanelTemplate, TemplateContent, TransitionCollection,
+Transition and four theme transitions' classes,
+and the headers those include, external/inc's gsl
+and ankerl, and XAML's ETW manifest
+(dxaml/xcp/plat/win/desktop/Microsoft-Windows-XAML-ETW.man).  The rest of
+dxaml (the rest of the core and the controls) joins as
+the build takes it in (docs/design/windows-ui-xaml.md).
+
+For WinUI 2 on the system XAML (step 32.5): components/ExtMetadataProvider
+whole (the framework's metadata provider, XamlLibMetadataProvider, which
+asks the app's provider for the types it does not know: WinUI 2's) with
+components/SatelliteBase/inc/XamlTypeInfo.h (step 32.4 takes the same
+files), and dxaml/lib's PropertyChangedParamsHelper.cpp,
+DependencyPropertyChangedEventArgs_Partial.cpp and the generated
+DependencyPropertyChangedEventArgs class (an app's dependency property's
+changed callback), VisualStateManager_Partial.cpp with the generated
+VisualStateManager class with components/vsm whole (the visual states
+that callback moves to).
+
+For the root ScrollViewer (step 32.4): dxaml/lib's ScrollViewer_Partial.cpp,
+ScrollContentPresenter_Partial.cpp, RootScrollViewer_Partial.cpp,
+Brush_Partial.cpp and SolidColorBrush_Partial.cpp with the generated
+ScrollContentControl, ScrollViewer, ScrollContentPresenter,
+RootScrollViewer, Brush and SolidColorBrush classes (and the
+ContentDialogMetadata.h and FocusManager.g.h they include), and
+core/controls/generated's GeneratedClasses.g.cpp with its
+CoreControlsGenerated.vcxproj (the core constructors of the generated
+control classes).
+
+For data binding, control templates and UWP start-up (step 32.5 part 4):
+dxaml/lib's Binding_Partial.cpp, BindingExpression_Partial.cpp, the
+property path and property access sources (PropertyPath*.cpp,
+*PropertyAccess.cpp, *PathStep.cpp, SourceAccessPathStep.cpp),
+DefaultValueConverter.cpp, DynamicValueConverter.cpp, INPCListenerBase.cpp,
+Bindable*VectorWrapper.cpp, DebugOutput.cpp, FrameworkEventArgs.cpp,
+ParserServiceProvider_Partial.cpp, ProvideValueTargetProperty_Partial.cpp,
+MarkupExtension_Partial.cpp, EffectiveValueEntry.cpp, VisualTreeHelper.cpp,
+LayoutTransition_partial.cpp, ThemeGenerator.cpp,
+StaggerFunctionBase_Partial.cpp, TemplateBindingExpression.cpp,
+FrameworkView_Partial.cpp, FrameworkViewSource_Partial.cpp,
+XamlCompositionBrushBase_Partial.cpp and
+CoreWindowWrapper.cpp with their generated classes (Binding, BindingBase,
+BindingExpression, BindingExpressionBase, BindingFailedEventArgs,
+PropertyPath, RelativeSource, MarkupExtension, MarkupExtensionBase,
+XamlResourceReferenceFailedEventArgs, ParserServiceProvider,
+ProvideValueTargetProperty, StaggerFunctionBase, PVLStaggerFunction,
+FrameworkView, FrameworkViewSource, XamlCompositionBrushBase) and the
+headers they include; components/brushes/XamlCompositionBrush.cpp;
+components/style (CStyle, OptimizedStyle); core/controls/generated
+(GeneratedClasses.g.cpp: the core's create functions for framework-only
+types such as the theme transitions); and win/agcore.debug/CommonErrors.rc
+(the parser's error texts, turned into a table at build time).
+
+For the first frame (step 32.4): components/UIBridgeFocus whole (the
+island's FocusController and its navigation results and event args, with
+Microsoft.UI.Xaml.UIBridgeFocus.vcxproj), plat/win/desktop's
+windowspresenttarget.cpp, components/transforms' Transform.cpp with its lib
+project, dxaml/lib's DependencyObjectAbstractionHelpers.cpp,
+FrameworkEventArgs.cpp and the PopupRoot, FullWindowMediaRoot,
+GettingFocusEventArgs, LosingFocusEventArgs and
+XamlSourceFocusNavigationRequest partial classes, with the generated
+classes of those and of Canvas, PrintRoot and TransitionRoot.
+
+For the animation (step 32.5 part 5): core/animation whole (with the
+time manager vendored before), components/animation with its project
+(lib/Microsoft.UI.Xaml.Animation.vcxproj), and dxaml/lib's
+DispatcherTimer_Partial.cpp, Storyboard_Partial.cpp, Timeline_Partial.cpp
+and TimelineTimer.cpp with the generated classes of the timelines,
+animations, key frames and eases they and the parser make.  Changed:
+components/animation/TimeManager.cpp's batch handler lists FtmBase without
+IAgileObject (NovaOS's WRL FtmBase already derives IAgileObject).
+
+For the page drawn (step 32.4 part 7): components/themeanimationshelper
+with its project; components/Telemetry/XamlTraceSession.cpp;
+components/transforms' HitTestParams.cpp, TransformCollection.cpp,
+TransformGroup.cpp, WinRTExpressionConversionContext.cpp,
+WinRTLocalExpressionBuilder.cpp (with inc/WinRTLocalExpressionBuilder.h) and
+XamlLocalTransformBuilder.cpp; components/graphics' RectangleGeometry.cpp
+and EffectPolicyHelper.cpp; components/brushes/SolidColorBrush.cpp;
+components/comptree's HWCompNode.cpp, HWCompNodeWinRT.cpp and
+inc/WucVisualTreeProfiler.h; components/text's TextHighlightRenderer.cpp
+and TextHighlightMerge.cpp with lib/Microsoft.UI.Xaml.Text.vcxproj;
+core/compositor/compositortree.cpp; core/hw's BaseContentRenderer.cpp,
+ContentRenderer.cpp, VisualContentRenderer.cpp, hwcompnode.cpp and
+hwrealization.cpp; core/native/text/Common's D2DTextDrawingContext.cpp,
+SharedWicBitmap.cpp and TextHelpers.cpp; core/optional/elements/printing/
+printroot.cpp; core/text's RichTextServices/shared/TextObject.cpp,
+TextBlock/DWriteTextRenderer.cpp, common/TextOptions.cpp,
+common/Typography.cpp and Inc's InputProcessor.h, LinkedRichTextBlockView.h,
+RichTextBlockView.h and TextSelectionSettings.h; plat/win/desktop's
+DCompSurface.cpp, DCompSurfaceFactoryManager.cpp and DCompSurfaceMonitor.cpp;
+and dxaml/lib's AutomationPeer, BudgetManager, BuildTreeService,
+EventTrigger, Geometry, InternalTransform, Transform, VisualStateGroup and
+VisualStateGroupCollection partial classes, ScrollData.cpp and
+ThemeAnimations.cpp, with the generated classes of those and of the theme
+animations, transforms, visual states, triggers, key frame collections,
+row and column definitions and timelines they make.
+
+For WinUI 2's theme resources and the UWP start-up (step 32.5 part 6):
+dxaml/lib's CompositionTarget.cpp and .h and XamlLight_Partial.cpp,
+components/graphics/XamlLight.cpp, and the generated XamlLight and
+WindowCreatedEventArgs classes.  Changed: dxaml/lib/DXamlCore.cpp's
+GetDebugInterop answers null and S_OK when no debug tool is attached
+(NovaOS's WRL WeakRef::CopyTo of an empty reference fails E_POINTER), and
+dxaml/lib/Window_Partial.cpp's Window.Current gives the core's window on a
+desktop thread too, as Windows.UI.Xaml does for XAML islands (WinUI 3 gives
+null there; WinUI 2 asks the window for its dispatcher).
+
+For WinUI 2's controls' default styles (step 32.5 part 8): dxaml/lib's
+RangeBase_Partial.cpp, UserControl_Partial.cpp, ThemeAnimations.cpp,
+Shape_Partial.cpp, Transform_Partial.cpp, StackPanel_Partial.cpp,
+VisualStateGroup_Partial.cpp, BrushTransition_Partial.cpp,
+ElementCompositionPreview.cpp and PointerSourceWrapper.h; the generated
+classes of those, of the sixteen theme animations, DynamicTimeline,
+Rectangle, Ellipse, GeneralTransform, CompositeTransform, ScaleTransform,
+TranslateTransform, RotateTransform, ColumnDefinition, RowDefinition,
+VisualState, VisualTransition and RangeBaseValueChangedEventArgs;
+components/themeanimationshelper (inc, lib and its project); and
+components/comptree/DCompPropertyChangedListener.cpp.  Changed:
+dxaml/lib/DXamlCore.cpp gives a desktop (islands-only) thread a hidden
+CoreWindow through twinapi.appcore.dll's PrivateCreateCoreWindow, as
+Windows.UI.Xaml's islands do (WinUI 2's AnimatedVisualPlayer and
+SwipeControl ask CoreWindow.GetForCurrentThread).
+
+For NavigationView and RadioButtons (step 32.5 part 9): dxaml/lib's
+AutomationProperties.cpp, PropertyChangedEventArgs.cpp, ToolTip_Partial.cpp,
+ToolTipService_Partial.cpp, Flyout_partial.cpp, FlyoutBase_partial.cpp,
+FlyoutShowOptions_partial.h, SplitView_Partial.cpp, XamlRoot_Partial.cpp and
+NotifyCollectionChangedEventArgs_partial.cpp, ToggleButton_Partial.cpp and
+RadioButton_Partial.cpp; the generated classes of
+NotifyCollectionChangedEventArgs, ToggleButton, RadioButton, IconElement,
+PathIcon, TransformGroup, TransformCollection, PropertyChangedEventArgs, ToolTip,
+ToolTipTemplateSettings, ToolTipService, Flyout, FlyoutBase,
+FlyoutShowOptions (header), SplitView, SplitViewTemplateSettings,
+SplitViewPaneClosingEventArgs, XamlRoot and XamlRootChangedEventArgs; components/transforms' TransformGroup.cpp and
+TransformCollection.cpp; core/text/common/Typography.cpp and TextOptions.cpp.  Changed: dxaml/lib/DXamlCore.cpp keeps that hidden CoreWindow's dispatcher
+as the elements' Dispatcher, as on Windows (WinUI 2's ItemsRepeater runs
+its cache work through Dispatcher.RunIdleAsync).
+
+For input (step 32.4 part 8): host/win/browserdesktop/PlatWinBrowserHost.cpp
+(the browser host's input entry points); components/input/lib
+(KeyboardUtility.cpp, RemapVirtualKey.cpp and its project),
+components/XboxUtility (XboxUtility.cpp and its project) and
+components/gestures (lib and export, with their projects); core/input's
+KeyboardEventArgs.cpp, CharacterReceivedEventArgs.cpp, PointerEventArgs.cpp,
+InputPointEventArgs.cpp and InteractionManager.cpp; dxaml/lib's
+KeyRoutedEventArgs_Partial.cpp, CharacterReceivedEventArgs_Partial.cpp,
+PointerRoutedEventArgs_Partial.cpp and PointerPointTransform.cpp, with the
+generated classes of those and of Pointer, PointerCollection and the
+Tapped, DoubleTapped, RightTapped and Holding routed event args;
+components/transforms' CompositeTransform.cpp, Projection.cpp,
+PlaneProjection.cpp and Matrix3DProjection.cpp; and components/text's
+FocusableHelper.cpp.
+
+For WinUI 2's overrides (step 32.5 part 10): core/input's
+CKeyboardAccelerator.cpp and CKeyboardAcceleratorInvokedEventArgs.cpp,
+components/graphics/ThemeShadow.cpp, dxaml/lib's KeyboardAccelerator_Partial.cpp,
+RoutedEvent_Partial.cpp, LayoutInformation.cpp, ThemeShadow_Partial.cpp,
+ThemeShadowFactory_Partial.cpp and UIElementWeakCollection_Partial.cpp, and the
+generated classes of KeyboardAccelerator, KeyboardAcceleratorInvokedEventArgs,
+RoutedEvent, Shadow, ThemeShadow and UIElementWeakCollection; for NavigationView's
+template and code, dxaml/lib's SymbolIcon_Partial.cpp, IconSource_Partial.cpp,
+SymbolIconSource_Partial.cpp, FontIconSource_Partial.cpp, Thickness_Partial.cpp,
+GridLength_Partial.cpp, CornerRadius_Partial.cpp, ScrollBar_Partial.cpp,
+Thumb_Partial.cpp, RepeatButton_Partial.cpp, DragStartedEventArgs_Partial.cpp,
+DragDeltaEventArgs_Partial.cpp and DragCompletedEventArgs_Partial.cpp, and the
+generated classes of SymbolIcon, IconSource, SymbolIconSource, FontIcon,
+FontIconSource, Thickness, GridLength, CornerRadius, Viewbox, Path, ScrollBar,
+Thumb, RepeatButton, DragStartedEventArgs, DragDeltaEventArgs,
+DragCompletedEventArgs, ScrollEventArgs and IsEnabledChangedEventArgs.
+
+For Calculator's navigation to its main page (Pulsar item 3, fourth
+slice): dxaml/lib's Frame_Partial.cpp, Page_Partial.cpp, Size_Partial.cpp,
+SizeHelper_Partial.h, PageStackEntry_Partial.cpp, NavigationCache,
+NavigationHelpers, NavigationHistory and PageStackEntryTrackerCollection
+(.cpp and .h), XamlBindingHelperFactory_Partial.cpp,
+XamlMarkupHelper_Partial.cpp, Duration_Partial.cpp, KeyTime_Partial.cpp,
+RepeatBehavior_Partial.cpp, FontFamily_Partial.cpp,
+StateTriggerBase_Partial.cpp, DataTemplateSelector_Partial.cpp and
+FlyoutShowOptions_partial.cpp, and the generated classes of SizeHelper,
+Frame, Page, PageStackEntry, NavigationEventArgs, NavigatingCancelEventArgs,
+NavigationFailedEventArgs, FrameNavigationOptions, XamlBindingHelper,
+XamlMarkupHelper, Duration, KeyTime, RepeatBehavior, FontFamily,
+StateTriggerBase, AdaptiveTrigger, StateTrigger, DataTemplateSelector,
+StyleSelector, FlyoutShowOptions, RepositionThemeTransition,
+EdgeUIThemeTransition, PaneThemeTransition, PopupThemeTransition and
+NavigationTransitionInfo.
+
+For a page's images (Pulsar item 3, fifth slice): core/native/elements'
+image.cpp (the core's CImage), core/imaging/ImagingProvider's
+AsyncImageFactory, ImageProvider and ImageProviderDecodeHandlerTask (.cpp
+and the two headers it lacked), the imaging component, components/imaging
+(its project, sources and inc/ headers, less SvgImageSource.cpp,
+SvgImageDecoder.cpp and RenderTargetBitmapImplUsingSpriteVisuals.cpp,
+which need Direct2D's SVG documents and a closed Windows App SDK helper),
+and dxaml/lib's Image_Partial.cpp, BitmapSource_Partial.cpp and
+BitmapImage_Partial.cpp with the generated classes of Image, ImageSource,
+BitmapSource and BitmapImage.
+
+For a page's popups (Pulsar item 3, sixth slice): dxaml/lib's
+Popup_Partial.cpp with the generated class of Popup.
+
+For a page's automation peers (Pulsar item 3, ninth slice): dxaml/lib's
+FrameworkElementAutomationPeer_partial.cpp, TextBlockAutomationPeer_Partial.cpp,
+ButtonBaseAutomationPeer_Partial.cpp, ButtonAutomationPeer_Partial.cpp and
+AccessKeyStringBuilder.h with the generated classes of those four peers.
+
+For a UWP app's CoreWindow input (Pulsar item 3, eleventh slice):
+dxaml/lib's InputSiteAdapter.cpp, which hands the CoreWindow content
+island's input sources (keyboard, pointer, focus, activation and
+pre-translate) to the window's content root.
+
+For a frame's navigation transition (Pulsar item 3, twelfth slice): of
+the phone library, dxaml/phone: its IDL (idl/Microsoft.UI.Xaml.Phone.idl,
+the phone controls' and navigation transitions' API, which abigen reads
+with the framework's), its project (lib/PhoneSignatureControls.vcxproj,
+read for its include path, and common.props), inc/RuntimeErrorCodes.h,
+and lib's ThemeTransitions.cpp/.h (NavigationThemeTransition and the
+Common, Slide, Continuum, DrillIn, Suppress and Entrance navigation
+transition infos), NavigateTransitionHelper.cpp/.h (their storyboards) and
+RoVariant.h; and of components/SatelliteBase, the extension libraries'
+helpers: inc/SatMacros.h, ValueBoxer.h and XamlWrlHelpers.h with
+lib/XamlWrlHelpers.cpp (their dependency properties).
+
+For an Image's picture (Pulsar item 3, thirteenth slice): core/core/
+elements' imagebrush.cpp, CImageBrush, the brush an Image element paints
+its source with (ReloadImage, which hands the source's decode to it).
+
+For a page's layout bounds (Pulsar item 3, fifteenth slice): dxaml/lib's
+LayoutBoundsChangedHelper.cpp, which a XAML root hands a page measuring
+itself: the root's changes and, for a UWP app's main view, its
+ApplicationView's visible bounds changing.
+
+For WinUI 2's classes named as the framework's own (Pulsar item 3,
+eighteenth slice), NovaOS changes three of the files kept, each change
+marked "NovaOS:": core/Parser/XamlXmlNamespace.cpp (with
+core/inc/xamlxmlnamespace.h) asks the metadata providers first for a type
+of a "using:" xmlns that maps to a built-in namespace, and
+components/metadata/MetadataAPI.cpp (with core/inc/MetadataAPI.h) adds
+TryGetCustomClassInfoByName and TryGetRegisteredClassInfo, which a
+dependency property registration's owner and property types resolve
+through; components/ExtMetadataProvider/XamlLibMetadataProvider.cpp
+leaves its dependency properties alone when the process exits.
+
+For the error behind a parse failure (Pulsar item 3, twenty-second
+slice), each change marked "NovaOS:": core/error/ErrorService.cpp's
+AddError writes each reported error to the debug log; core/Parser/
+XamlType.cpp's CreateInstance names a type that was not resolved; and
+dxaml/lib's FrameworkApplication_Partial.cpp (LoadComponent),
+Control_Partial.cpp (ApplyTemplate) and DataTemplate_Partial.cpp
+(LoadContent) log the failure they turn into E_XAMLPARSEFAILED.
+
+For Calculator's Pivot (Pulsar item 3, twenty-third slice), added from
+the same commit, unchanged but for line endings (LF): the phone library,
+dxaml/phone (lib: every source and header but precomp.h and precomp.cpp,
+whose quoted include would shadow NovaOS's own, userland/windows_ui_xaml/
+src/phone/precomp.h; inc; idl's other files), which is Microsoft.UI.Xaml.Phone.dll's source in the
+Windows App SDK (earlier notes called it closed; it is in this tree); the
+Pivot's state machine and curves, xcp/components/pivot (less its unit
+tests); SatelliteBase's other sources and headers; and the DLL's
+project, entry and generated type metadata, xcp/dxaml/dllsrv/exts (phone/
+XamlTypeInfo.cpp, XamlTypeInfo.g.cpp, XamlTypeInfo.g.h, XamlTypeInfo.g.rc,
+the .rc, .def and CreatorMap.inl, and module.cpp).  Changed, marked
+"NovaOS:": components/ExtMetadataProvider/XamlTypeInfoProvider.cpp reads
+Microsoft.UI.Xaml.Phone.dll's type tables from data NovaOS builds into
+the framework (userland/windows_ui_xaml/src/phone/phone_metadata.cpp,
+from XamlTypeInfo.g.rc) and asks the framework's own dependency locator
+for its XamlRuntimeType, since the library is part of the framework's
+module, not a DLL of its own.  phone/lib/Pivot_Partial.h overrides
+IsHeaderItemsCarouselEnabled and GetPivotPanelMultiplier unqualified
+(clang refuses MSVC's qualified override names) and once for both
+callback interfaces; SatelliteBase/inc/ValueBoxer.h makes
+CreatePropertyValue public, as MSVC's lookup lets callers reach it.
+
+Pulsar item 3, twenty-fourth slice (the class Calculator's Pivot is
+composed over), the same commit, unchanged but for line endings (LF):
+dxaml/lib's ItemsControl_Partial.cpp, ItemCollection_Partial.cpp,
+ItemContainerGenerator_Partial.cpp, CollectionViewManager.cpp and .h,
+ItemsPresenter_Partial.cpp with its four interface files
+(ItemsPresenter_IManipulationDataProvider, _IScrollInfo, _IScrollOwner,
+_ISnapPointsInfo), Rect_Partial.cpp and Point_Partial.cpp with
+RectHelper_Partial.h and PointHelper_Partial.h,
+LayoutTransitionElementUtilities.cpp, SecondaryContentRelationship_Partial
+.cpp and .h, SelectionChangedEventArgs_Partial.cpp, PatternIdentifiers.cpp
+and .h, AutomationElementIdentifiers.cpp and .h, ItemAutomationPeer_Partial
+.cpp, ItemsControlAutomationPeer_Partial.cpp, ElementSoundPlayer.cpp,
+FocusManager.cpp and FocusAsyncOperation.h; and winrtgeneratedclasses'
+.g.cpp (and the .g.h that were missing) of ItemsControl, ItemCollection,
+ItemContainerGenerator, ItemsPresenter, ItemsChangedEventArgs, RectHelper,
+PointHelper, LayoutTransitionElementUtilities, SecondaryContentRelationship,
+SelectionChangedEventArgs, ItemAutomationPeer, ItemsControlAutomationPeer,
+ElementSoundPlayer, FocusManager, FindNextElementOptions and
+AutomationProperty, with FocusMovementResult.g.h.
+
+Pulsar item 3, twenty-fifth slice (Calculator's history and memory
+context menus), the same commit, unchanged but for line endings (LF):
+dxaml/lib's MenuFlyout_Partial.cpp, MenuFlyoutItemBase_Partial.cpp,
+MenuFlyoutItemBaseCollection_Partial.cpp, MenuFlyoutItem_Partial.cpp,
+ToggleMenuFlyoutItem_Partial.cpp, MenuFlyoutSubItem_Partial.cpp,
+MenuFlyoutPresenter_Partial.cpp, the item, toggle item, sub item and
+presenter automation peers' _Partial.cpp, and ContextMenuEventArgs_Partial
+.cpp; and winrtgeneratedclasses' .g.cpp of MenuFlyout, MenuFlyoutItemBase,
+MenuFlyoutItemBaseCollection, MenuFlyoutItem, MenuFlyoutItemTemplateSettings,
+ToggleMenuFlyoutItem, MenuFlyoutSeparator, MenuFlyoutSubItem,
+MenuFlyoutPresenter, MenuFlyoutPresenterTemplateSettings, the four
+automation peers and ContextMenuEventArgs.
+
+Pulsar item 3, twenty-sixth slice: dxaml/lib/ResourceDictionary_partial.cpp's
+ResourceDictionary::Lookup (marked "NovaOS") hands a value looked up by code
+outside Windows.UI.Xaml.dll to nova_value_for_caller, which returns it as the
+app's Windows object.
+
+Pulsar item 3, twenty-seventh slice (a page's lists), the same commit,
+CRLF made LF: dxaml/lib's Selector_Partial, Selection, SelectorItem_Partial,
+ListViewBase_Partial and its eight ListViewBase_Partial_* parts,
+ListView_Partial, ListViewBaseItem_Partial, ListViewItem_Partial,
+ListViewBaseHeaderItem_Partial, ListViewHeaderItem_Partial,
+ListViewItemPresenter_Partial, ListViewBaseItemPresenter_Partial,
+ItemIndexRange_Partial, ContainerContentChangingEventArgs_Partial,
+incrementalloading and TryStartConnectedAnimationOperation .cpp, with
+IncrementalLoadingAdapter.h, ItemIndexRange_Partial.h, incrementalloading.h,
+StartDragAsyncOperation.h and TryStartConnectedAnimationOperation.h;
+winrtgeneratedclasses' ItemIndexRange.g.h and the .g.cpp of Selector,
+SelectorItem, ListViewBase, ListView, ListViewBaseItem, ListViewItem, their
+two template settings, ListViewBaseHeaderItem, ListViewHeaderItem,
+ListViewItemPresenter, ListViewBaseItemPresenter, ItemIndexRange,
+ItemClickEventArgs, ContainerContentChangingEventArgs,
+DragItemsStartingEventArgs and DragItemsCompletedEventArgs; and
+components/visualstateshelper and components/ItemIndexRangeHelper (inc,
+lib and their projects).
+
+XAML text input, third part (a typable TextBox on a page), the same
+commit, unchanged (upstream line endings): core/native/text/Controls'
+TextBoxBase, TextBox, TextBoxView, TextServicesHost, HWRenderTarget,
+HWSolidColorBrush, HWStrokeStyle, HwTextBitmap, Util,
+TextBoxUIManagerEventSink, PrivateTextInputSettings,
+TextBoxCommandHandler, TextControlsPinvokes and RichEditOleCallback .cpp
+with every header of that directory, its precomp.h and
+Native.Text.Controls.vcxproj; core/text/TextBox/TextBoxHelpers.cpp and
+core/text/common/TextSelectionSettings.cpp; core/inc/GripperPopup.h;
+dxaml/lib's
+TextBox_Partial.cpp, TextBoxView_Partial.cpp,
+TextBoxPlaceholderTextHelper.cpp and .h, TextControlFlyoutHelper.cpp and
+TextAlternativesAsyncOperation.h; and winrtgeneratedclasses' .g.cpp of
+TextBox, TextBoxBase, TextBoxView, TextChangedEventArgs,
+TextBoxTextChangingEventArgs, TextBoxBeforeTextChangingEventArgs,
+TextBoxSelectionChangingEventArgs, CandidateWindowBoundsChangedEventArgs,
+TextControlPasteEventArgs, TextControlCopyingToClipboardEventArgs,
+TextControlCuttingToClipboardEventArgs, TextCompositionChangedEventArgs,
+TextCompositionEndedEventArgs and TextCompositionStartedEventArgs.
+
+XAML text input, fourth part (the PasswordBox and the RichEditBox), the
+same commit, unchanged (upstream line endings): core/native/text/Controls'
+PasswordBox.cpp and RichEditBox.cpp; dxaml/lib's PasswordBox_Partial.cpp,
+RichEditBox_Partial.cpp and Launcher.h; and winrtgeneratedclasses' .g.cpp
+of PasswordBox, PasswordBoxPasswordChangingEventArgs, RichEditBox,
+RichEditBoxSelectionChangingEventArgs and RichEditBoxTextChangingEventArgs.
+
+XAML text input, sixth part (the text boxes' context menu), the same
+commit, unchanged (upstream line endings): core/native/text/Controls'
+TextContextMenu.cpp, TextContextMenuCommandHandler.cpp,
+TextBlockCommandHandler.cpp and RichTextBlockCommandHandler.cpp; dxaml/lib's
+ContextRequestedEventArgs_Partial.cpp and winrtgeneratedclasses'
+ContextRequestedEventArgs.g.cpp.
+
+tools/winrt/abigen.py turns the IDL into the C++ ABI headers MIDL would
+make (MIDL is not used).  Features FeatureFlags.h marks AlwaysDisabled are
+left out, as MIDL leaves them out of the public metadata; Feature_HeaderPlacement
+is left out too, so the result matches the published Microsoft.UI.Xaml.winmd.
+
+To update: copy the same files from a newer commit, run
+python3 tools/winrt/abigen.py --check, and build (userland/windows_ui_xaml/
+build.py compiles the components; a source a newer commit adds to their
+projects, or a header it newly includes, has to be copied too).

@@ -1,0 +1,88 @@
+// NovaOS: Windows App SDK types (its "lifted" input, composition and
+// content, shipped closed) that Microsoft's XAML sources use and the
+// published metadata NovaOS reads (third_party/winmd, from windows-rs)
+// predates.  Declared from how the sources call them and Microsoft's
+// documentation of the Windows App SDK; tools/winrt/abigen.py adds them to
+// the namespaces' headers, with NovaOS's own IIDs (NovaOS's lifted DLLs are
+// the ones that answer to them).
+
+import "microsoft.ui.input.idl";
+import "microsoft.ui.content.idl";
+
+namespace Microsoft.UI.Input
+{
+    // whether a click on the source activates its window
+    enum InputPointerActivationBehavior
+    {
+        Default = 0,
+        Activate = 1,
+        NoActivate = 2,
+    };
+
+    // how near a touch is to an element (the Windows SDK's
+    // Windows.UI.Input.ProximityEvaluation, lifted): XAML's touch hit
+    // testing (dxaml/lib TouchHitTestingHandler.h) keeps the best one
+    struct ProximityEvaluation
+    {
+        Int32 Score;
+        Windows.Foundation.Point AdjustedPoint;
+    };
+
+    // InputPointerSource's newer members (its TouchHitTesting event is left
+    // out: XAML's handler for it is disabled in its sources)
+    interface IInputPointerSource2
+    {
+        Microsoft.UI.Input.InputPointerActivationBehavior ActivationBehavior;
+        event Windows.Foundation.TypedEventHandler<Microsoft.UI.Input.InputPointerSource, Microsoft.UI.Input.PointerEventArgs> DirectManipulationHitTest;
+        Boolean TrySetDeviceKinds(Microsoft.UI.Input.InputPointerSourceDeviceKinds kinds);
+    };
+}
+
+namespace Microsoft.UI.Content
+{
+    // a content island's display orientations, with the values of
+    // Windows.Graphics.Display.DisplayOrientations: XAML's display
+    // orientation helper reads an island's (dxaml/lib/DisplayOrientationHelper.h)
+    [flags]
+    enum ContentDisplayOrientations
+    {
+        None = 0,
+        Landscape = 0x1,
+        Portrait = 0x2,
+        LandscapeFlipped = 0x4,
+        PortraitFlipped = 0x8,
+    };
+
+    // ContentIslandEnvironment's experimental half: the display's current
+    // orientation, and the system theme changing, which XAML's island root
+    // listens for (core XamlIslandRoot.cpp)
+    interface IContentIslandEnvironmentExperimental
+    {
+        Microsoft.UI.Content.ContentDisplayOrientations CurrentOrientation{ get; };
+        event Windows.Foundation.TypedEventHandler<Microsoft.UI.Content.ContentIslandEnvironment, Object> ThemeChanged;
+    };
+
+    // the site bridge of a popup window an island opens (a windowed
+    // popup); XAML shows and hides it through its IDesktopSiteBridge
+    runtimeclass PopupWindowSiteBridge
+    {
+        void Show();
+        void Hide();
+    }
+
+    // the site bridge an island has in a CoreWindow (a UWP app's window):
+    // XAML makes one on its Compositor for the thread's CoreWindow and
+    // connects its root island to it; it is also the window's
+    // IContentSiteBridge
+    runtimeclass CoreWindowSiteBridge
+    {
+        static Microsoft.UI.Content.CoreWindowSiteBridge Create(Microsoft.UI.Composition.Compositor compositor, Windows.UI.Core.CoreWindow coreWindow);
+        void Connect(Microsoft.UI.Content.ContentIsland content);
+    }
+
+    // DesktopSiteBridge's newer members: a popup's own bridge
+    interface IDesktopSiteBridge2
+    {
+        Microsoft.UI.Content.PopupWindowSiteBridge TryCreatePopupSiteBridge();
+    };
+}
