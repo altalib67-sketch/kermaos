@@ -151,10 +151,21 @@ void WmInvalidateRect(GdiRect r)
     spin_unlock_irqrestore(&g_damage_lock, st);
 }
 /* A window's frame with room for its drop shadow (draw_window) */
-static GdiRect painted_rect(const WND *w)
+static GdiRect painted_of(GdiRect f)
 {
-    GdiRect f = w->frame;
     return RECT(f.x - 24, f.y - 24, f.w + 48, f.h + 48);
+}
+static GdiRect painted_rect(const WND *w) { return painted_of(w->frame); }
+
+/* The snap-preview outline compose() draws for @zone in work area @a
+ * (a few px of slack so invalidation always covers the outline) */
+static GdiRect snap_preview_rect(int zone, GdiRect a)
+{
+    if (!zone) return RECT(0, 0, 0, 0);
+    GdiRect p = a;
+    if (zone == WM_SNAP_LEFT)  p = RECT(a.x, a.y, a.w / 2, a.h);
+    if (zone == WM_SNAP_RIGHT) p = RECT(a.x + a.w / 2, a.y, a.w - a.w / 2, a.h);
+    return RECT(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
 }
 
 /* What a built-in app's painter draws changed (its input, its tick):
@@ -800,6 +811,16 @@ bool WmMouseButton(int x, int y, WmMouseMsg msg)
 void WmMouseMove(int x, int y)
 {
     if (g_drag) {
+        /* Damage-limited drag (v5): repaint only the union of the window's
+         * old and new painted rects (plus the snap preview when it changes)
+         * instead of the whole screen per mouse move — on a 2-core software
+         * framebuffer a full-screen compose per move event is what made
+         * dragging crawl with several windows open.  Moves queued within
+         * one desktop tick are already coalesced: the desktop loop drains
+         * every queued event before composing once. */
+        GdiRect oldf = g_drag->frame;
+        int oldzone = g_snap_zone;
+        GdiRect oldwork = g_snap_work;
         /* The window goes with the pointer onto whichever monitor it is on */
         GdiRect a = work_at(x, y);
         g_drag->frame.x = x - g_drag_dx;
@@ -814,7 +835,15 @@ void WmMouseMove(int x, int y)
         }
         g_snap_work = a;
         g_snap_zone = zone;
-        mark_dirty();
+        if (g_drag->frame.x != oldf.x || g_drag->frame.y != oldf.y) {
+            WmInvalidateRect(painted_of(oldf));
+            WmInvalidateRect(painted_of(g_drag->frame));
+        }
+        if (zone != oldzone || a.x != oldwork.x || a.y != oldwork.y ||
+            a.w != oldwork.w || a.h != oldwork.h) {
+            WmInvalidateRect(snap_preview_rect(oldzone, oldwork));
+            WmInvalidateRect(snap_preview_rect(zone, a));
+        }
         return;
     }
     if (g_resize) {
@@ -836,8 +865,12 @@ void WmMouseMove(int x, int y)
         }
         if (g_resize_edges & EDGE_B) { f.h += dy; if (f.h < MIN_H) f.h = MIN_H; }
         if (f.y + f.h > wa.y + wa.h) f.h = wa.y + wa.h - f.y;
-        g_resize->frame = f;
-        mark_dirty();
+        if (f.x != g_resize->frame.x || f.y != g_resize->frame.y ||
+            f.w != g_resize->frame.w || f.h != g_resize->frame.h) {
+            WmInvalidateRect(painted_of(g_resize->frame));
+            g_resize->frame = f;
+            WmInvalidateRect(painted_of(f));
+        }
         return;
     }
     if (g_grab) { to_client(g_grab, WM_MOUSE_MOVE, x, y); return; }
@@ -1118,8 +1151,34 @@ static bool compose(const GdiRect *part, UINT32 gen)
         }
         order[j] = w;
     }
-    for (int i = 0; i < n; i++)
-        if (!part || GdiInClip(painted_rect(order[i]))) draw_window(order[i]);
+    for (int i = 0; i < n; i++) {
+        if (part && !GdiInClip(painted_rect(order[i]))) continue;
+        /* Occlusion skip (v5): in a partial frame, a window whose damaged
+         * part lies wholly under one higher opaque window's core frame
+         * contributes nothing — skip its (often expensive) painter.  The
+         * occluder is drawn later in z-order and covers the region. */
+        if (part) {
+            GdiRect pr = painted_rect(order[i]), vis = *part;
+            int x0 = pr.x > vis.x ? pr.x : vis.x, y0 = pr.y > vis.y ? pr.y : vis.y;
+            int x1 = pr.x + pr.w < vis.x + vis.w ? pr.x + pr.w : vis.x + vis.w;
+            int y1 = pr.y + pr.h < vis.y + vis.h ? pr.y + pr.h : vis.y + vis.h;
+            bool covered = false;
+            if (x1 > x0 && y1 > y0) {
+                for (int j = i + 1; j < n && !covered; j++) {
+                    const WND *o = order[j];
+                    if (o->acrylic && DesktopAurora()) continue;   /* translucent */
+                    if (o->client_bg == GDI_TRANSPARENT) continue;
+                    int rad = o->maximized || o->popup ? 0 : CORNER;
+                    GdiRect core = RECT(o->frame.x + rad, o->frame.y + rad,
+                                        o->frame.w - 2 * rad, o->frame.h - 2 * rad);
+                    covered = x0 >= core.x && y0 >= core.y &&
+                              x1 <= core.x + core.w && y1 <= core.y + core.h;
+                }
+            }
+            if (covered) continue;
+        }
+        draw_window(order[i]);
+    }
 
     /* Where a window being dragged to a screen edge would be tiled */
     if (g_drag && g_snap_zone) {

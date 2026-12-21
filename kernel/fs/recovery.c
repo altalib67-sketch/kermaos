@@ -15,7 +15,7 @@
 #include "../ke/version.h"
 #include "../um/um.h"
 
-#define NOVA_DIR     "\\EFI\\NOVA"
+#define NOVA_DIR     "\\EFI\\KANDAKA"
 #define BOOT_DIR     "\\EFI\\BOOT"
 /* in NOVA_DIR (the boot loader knows these names too) */
 #define F_STARTS     "starts.cnt"       /* the failed-start count */
@@ -43,9 +43,9 @@ void RecoveryBootInfo(const BootInfo *info)
     if (g_flags & BOOT_FLAG_FAILED_STARTS)
         kprintf("[RECOVERY] The last starts did not reach the desktop: the boot loader showed Advanced startup\n");
     if (g_flags & BOOT_FLAG_PREVIOUS)
-        kprintf("[RECOVERY] Started the previous version of NovaOS (%s, from \\EFI\\NOVA\\kernel.old)\n", NovaVersion());
+        kprintf("[RECOVERY] Started the previous version of Kandaka (%s, from \\EFI\\KANDAKA\\kernel.old)\n", NovaVersion());
     if (g_flags & BOOT_FLAG_SAFE_MODE)
-        kprintf("[RECOVERY] Safe mode: only NovaOS's own drivers and the firmware's framebuffer\n");
+        kprintf("[RECOVERY] Safe mode: only Kandaka's own drivers and the firmware's framebuffer\n");
     if (g_flags & BOOT_FLAG_STARTUP_REPAIR)
         kprintf("[RECOVERY] Startup repair was chosen: it runs once interrupts are on\n");
 }
@@ -67,7 +67,7 @@ void RecoveryClearFailedStarts(void)
     if (!PersistOwns(FatDevice(esp), FatStart(esp)) && FatLookup(esp, dir, F_STARTS, &e)) {
         FatDelete(esp, dir, F_STARTS);
         UpdateEspSync(esp);
-        kprintf("[RECOVERY] NovaOS reached the desktop: the failed-start count is cleared\n");
+        kprintf("[RECOVERY] Kandaka reached the desktop: the failed-start count is cleared\n");
     }
     UpdateEspClose(esp);
 }
@@ -90,7 +90,7 @@ bool RecoveryRequestMenu(void)
     UINT32 dir;
     FatVol *esp = SetupIsLive() ? NULL : UpdateEspOpen(&dir);
     if (!esp) {
-        kprintf("[RECOVERY] The EFI System Partition NovaOS started from was not found: no Advanced startup\n");
+        kprintf("[RECOVERY] The EFI System Partition Kandaka started from was not found: no Advanced startup\n");
         return false;
     }
     bool ok = FatWriteFile(esp, dir, F_REQUEST, "advanced startup\n", 17) && UpdateEspSync(esp);
@@ -184,7 +184,7 @@ static void repair_loader(Report *r, FatVol *esp, UINT32 dir)
 static void repair_kernel(Report *r, FatVol *esp, UINT32 dir)
 {
     if (kernel_good(esp, dir, F_KERNEL)) {
-        note(r, "The kernel \\EFI\\NOVA\\kernel.elf: no problem found.");
+        note(r, "The kernel \\EFI\\KANDAKA\\kernel.elf: no problem found.");
         return;
     }
     r->found++;
@@ -192,11 +192,11 @@ static void repair_kernel(Report *r, FatVol *esp, UINT32 dir)
         FatDelete(esp, dir, F_KERNEL);
         if (FatRename(esp, dir, F_OLD, F_KERNEL) && UpdateEspSync(esp)) {
             r->fixed++;
-            note(r, "The kernel \\EFI\\NOVA\\kernel.elf was damaged or missing: the previous version (kernel.old) took its place.");
+            note(r, "The kernel \\EFI\\KANDAKA\\kernel.elf was damaged or missing: the previous version (kernel.old) took its place.");
             return;
         }
     }
-    note(r, "The kernel \\EFI\\NOVA\\kernel.elf is damaged or missing, and there is no previous version to put in its place.");
+    note(r, "The kernel \\EFI\\KANDAKA\\kernel.elf is damaged or missing, and there is no previous version to put in its place.");
 }
 
 /* An update left half-way: staged files without their mark, a trying
@@ -221,7 +221,7 @@ static void repair_update(Report *r, FatVol *esp, UINT32 dir)
     FatDelete(esp, dir, F_LOADER_NEW);
     FatDelete(esp, dir, F_INFO);
     if (UpdateEspSync(esp)) r->fixed++;
-    note(r, pending ? "A staged update was removed (install it again from Settings once NovaOS starts well)."
+    note(r, pending ? "A staged update was removed (install it again from Settings once Kandaka starts well)."
                     : "The files of an unfinished update were removed.");
 }
 
@@ -246,13 +246,13 @@ static void repair_thread(void *arg)
     (void)arg;
     static Report r;
     memset(&r, 0, sizeof(r));
-    note(&r, "Startup Repair diagnosis and repair log (NovaOS %s)", NovaVersion());
+    note(&r, "Startup Repair diagnosis and repair log (Kandaka %s)", NovaVersion());
     note(&r, "---------------------------");
     UINT32 dir;
     FatVol *esp = UpdateEspOpen(&dir);
     if (!esp) {
         r.found++;
-        note(&r, "The EFI System Partition NovaOS started from was not found.");
+        note(&r, "The EFI System Partition Kandaka started from was not found.");
     } else {
         FatReclaimInfo ri;
         if (PersistOwns(FatDevice(esp), FatStart(esp))) {

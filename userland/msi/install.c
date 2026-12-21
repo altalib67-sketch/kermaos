@@ -451,7 +451,7 @@ static HKEY root_key(Inst *in, int root)
     }
 }
 
-#define NOVA_INSTALLER_KEY L"SOFTWARE\\NovaOS\\Installer\\Products"
+#define NOVA_INSTALLER_KEY L"SOFTWARE\\Kandaka\\Installer\\Products"
 #define UNINSTALL_KEY      L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 
 static bool product_registered(const char *code, WCHAR *local_package, int cap)
@@ -3494,7 +3494,7 @@ static bool apply_patch(Inst *in, const char *path)
     }
     pt = msidb_table(&in->db, "Patch");
     if (pt && pt->nrows > deltas_before) {
-        fail(in, MSI_ERROR_FAILURE, "The patch %s changes files with binary deltas (its Patch table), which NovaOS cannot apply yet; "
+        fail(in, MSI_ERROR_FAILURE, "The patch %s changes files with binary deltas (its Patch table), which Kandaka cannot apply yet; "
              "a patch that ships whole files works", path);
         msifile_release(f);
         return false;

@@ -63,14 +63,14 @@ static EFI_BOOT_SERVICES *g_bs;
 /* -----------------------------------------------------------------------
  * Kernel path on the ESP
  * ----------------------------------------------------------------------- */
-static CHAR16 KERNEL_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
+static CHAR16 KERNEL_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A',
                                  '\\','k','e','r','n','e','l','.','e','l','f', 0 };
 static CHAR16 LOADER_PATH[] = { '\\','E','F','I','\\','B','O','O','T',
                                  '\\','B','O','O','T','X','6','4','.','E','F','I', 0 };
 /* The boot log file: only the ISO's EFI System Partition has it (the
  * installer copies the kernel and the loader, not this), so it also marks
  * the installation media when the ISO was written to a USB stick */
-static CHAR16 BOOTLOG_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
+static CHAR16 BOOTLOG_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A',
                                  '\\','b','o','o','t','l','o','g','.','t','x','t', 0 };
 
 /* Updates (kernel/fs/update.c): NovaOS writes the new kernel as
@@ -80,13 +80,13 @@ static CHAR16 BOOTLOG_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
  * kernel.old) and deletes the mark.  A "trying" mark still there at the
  * next start means the new kernel never got that far: the previous one
  * starts and throws the update away. */
-static CHAR16 KERNEL_NEW_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
+static CHAR16 KERNEL_NEW_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A',
                                     '\\','k','e','r','n','e','l','.','n','e','w', 0 };
-static CHAR16 KERNEL_OLD_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
+static CHAR16 KERNEL_OLD_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A',
                                     '\\','k','e','r','n','e','l','.','o','l','d', 0 };
-static CHAR16 UPDATE_PENDING_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
+static CHAR16 UPDATE_PENDING_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A',
                                         '\\','u','p','d','a','t','e','.','p','n','d', 0 };
-static CHAR16 UPDATE_TRYING_PATH[] = { '\\','E','F','I','\\','N','O','V','A',
+static CHAR16 UPDATE_TRYING_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A',
                                        '\\','u','p','d','a','t','e','.','t','r','y', 0 };
 
 /* The device we booted from, kept for detecting installation media */
@@ -163,7 +163,7 @@ typedef struct {
 #define VAR_NV_BS_RT 7u                    /* non-volatile, boot service and runtime access */
 #define LOAD_OPTION_ACTIVE 1u
 
-static const CHAR16 NOVA_DESC[] = { 'N','o','v','a','O','S', 0 };
+static const CHAR16 KANDAKA_DESC[] = { 'K','a','n','d','a','k','a', 0 };
 
 static UINTN dp_size(const UINT8 *dp)       /* up to and including the end node */
 {
@@ -248,14 +248,14 @@ static UINT64 ensure_boot_entry(void)
     /* The load option: attributes, the path's length, the description,
      * then the device's path (without its end node) and the file's */
     static UINT8 opt[1024], cur[1024];
-    UINTN path_len = dsz - 4 + fsz, desc_len = sizeof(NOVA_DESC);
+    UINTN path_len = dsz - 4 + fsz, desc_len = sizeof(KANDAKA_DESC);
     UINTN opt_len = 6 + desc_len + path_len;
     if (opt_len > sizeof(opt)) return 0;
     UINT32 attrs = LOAD_OPTION_ACTIVE;
     mem_copy(opt, &attrs, 4);
     opt[4] = (UINT8)path_len;
     opt[5] = (UINT8)(path_len >> 8);
-    mem_copy(opt + 6, NOVA_DESC, desc_len);
+    mem_copy(opt + 6, KANDAKA_DESC, desc_len);
     mem_copy(opt + 6 + desc_len, dev, dsz - 4);
     mem_copy(opt + 6 + desc_len + dsz - 4, li->FilePath, fsz);
 
@@ -276,7 +276,7 @@ static UINT64 ensure_boot_entry(void)
 
     boot_var_name(name, (UINT16)free_num);
     if (EFI_ERROR(rt->SetVariable(name, &gv, VAR_NV_BS_RT, opt_len, opt))) {
-        console_printf("Could not add a firmware boot entry for NovaOS\r\n");
+        console_printf("Could not add a firmware boot entry for Kandaka\r\n");
         return 0;
     }
     /* First in BootOrder */
@@ -286,7 +286,7 @@ static UINT64 ensure_boot_entry(void)
     if (EFI_ERROR(rt->GetVariable(bo, &gv, &va, &osz, order + 1))) osz = 0;
     order[0] = (UINT16)free_num;
     rt->SetVariable(bo, &gv, VAR_NV_BS_RT, osz + sizeof(UINT16), order);
-    console_printf("Added the firmware boot entry Boot%x \"NovaOS\" for this disk\r\n", (UINT64)free_num);
+    console_printf("Added the firmware boot entry Boot%x \"Kandaka\" for this disk\r\n", (UINT64)free_num);
     return BOOT_FLAG_BOOT_ENTRY | BOOT_FLAG_ENTRY_ADDED;
 }
 
@@ -380,7 +380,7 @@ static void boot_file_delete(CHAR16 *path)
  * version 5), which installs \EFI\NOVA\Files\X at C:\X
  * ----------------------------------------------------------------------- */
 #define FILES_DEPTH 8
-static CHAR16 FILES_PATH[] = { '\\','E','F','I','\\','N','O','V','A','\\','F','i','l','e','s', 0 };
+static CHAR16 FILES_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A','\\','F','i','l','e','s', 0 };
 
 typedef struct {
     BootFile *table;
@@ -485,17 +485,17 @@ static UINT64 choose_kernel(CHAR16 **path)
          * only means trying again */
         if (kernel_file_plausible(KERNEL_NEW_PATH) && boot_file_create(UPDATE_TRYING_PATH)) {
             boot_file_delete(UPDATE_PENDING_PATH);
-            console_printf("Starting the updated NovaOS (kernel.new) for the first time\r\n");
+            console_printf("Starting the updated Kandaka (kernel.new) for the first time\r\n");
             *path = KERNEL_NEW_PATH;
             return BOOT_FLAG_UPDATE_TRIAL;
         }
         boot_file_delete(UPDATE_PENDING_PATH);
-        console_printf("The update's kernel is not usable: starting this NovaOS\r\n");
+        console_printf("The update's kernel is not usable: starting this Kandaka\r\n");
         flags = BOOT_FLAG_UPDATE_FAILED;
     } else if (boot_file_exists(UPDATE_TRYING_PATH)) {
         boot_file_delete(UPDATE_TRYING_PATH);
         if (boot_file_exists(KERNEL_NEW_PATH)) {
-            console_printf("The updated NovaOS did not finish starting last time: starting the previous one\r\n");
+            console_printf("The updated Kandaka did not finish starting last time: starting the previous one\r\n");
             flags = BOOT_FLAG_UPDATE_FAILED;
         }
         /* (else it had started and was renaming the files when the power went) */
@@ -776,6 +776,14 @@ static EFI_STATUS exit_boot_services_and_get_map(
 
         status = g_bs->ExitBootServices(g_image_handle, map_key);
         if (!EFI_ERROR(status)) {
+            /* Mask interrupts the instant boot
+             * services are gone.  From here to the kernel's own IDT
+             * (Step 7) any delivered interrupt would vector through the
+             * leftover firmware IDT into reclaimed firmware code; some
+             * consumer firmware (Insyde) leaves a periodic timer IRQ
+             * unmasked across ExitBootServices.  The kernel keeps IF
+             * clear until its own sti() at the end of startup. */
+            __asm__ volatile ("cli");
             /* Convert EFI memory map to our BootMemDescriptor format.
              * We do this in place (BootMemDescriptor is smaller than
              * EFI_MEMORY_DESCRIPTOR so we work front-to-back). */
@@ -874,7 +882,7 @@ EFI_STATUS __attribute__((ms_abi)) efi_main(
     g_bs           = SystemTable->BootServices;
 
     console_init(SystemTable->ConOut);
-    console_printf("\r\nNovaOS Bootloader v0.1\r\n");
+    console_printf("\r\nKandaka Bootloader v0.1\r\n");
     console_printf("UEFI firmware: %S rev %u.%u\r\n",
                    SystemTable->FirmwareVendor,
                    (UINT64)(SystemTable->FirmwareRevision >> 16),
@@ -896,7 +904,7 @@ EFI_STATUS __attribute__((ms_abi)) efi_main(
     UINT64 update_flags = 0;
     if (recovery == RECOVERY_PREVIOUS && boot_file_exists(KERNEL_OLD_PATH)) {
         kernel_path = KERNEL_OLD_PATH;                    /* (once: an update's marks wait for the next start) */
-        console_printf("Starting the previous version of NovaOS (kernel.old)\r\n");
+        console_printf("Starting the previous version of Kandaka (kernel.old)\r\n");
     } else if (!live) {
         recovery_flags &= ~(UINT64)BOOT_FLAG_PREVIOUS;
         update_flags = choose_kernel(&kernel_path);
@@ -958,7 +966,8 @@ EFI_STATUS __attribute__((ms_abi)) efi_main(
 
     /* 4. Build page tables -------------------------------------------- */
     UINT64 new_cr3 = 0;
-    status = paging_build(kernel_phys, kernel_virt, kernel_size, &new_cr3, g_bs);
+    status = paging_build(kernel_phys, kernel_virt, kernel_size,
+                          fb.base, fb.size, &new_cr3, g_bs);
     CHECK(status, "paging_build");
 
     /* 5. Allocate boot stack (16 KiB) --------------------------------- */
@@ -981,6 +990,16 @@ EFI_STATUS __attribute__((ms_abi)) efi_main(
     BootMemDescriptor *mem_map   = NULL;
     UINT32             map_count = 0;
     status = exit_boot_services_and_get_map(&mem_map, &map_count);
+    if (EFI_ERROR(status)) {
+        /* Every failure path of that function returns BEFORE any
+         * successful ExitBootServices, so boot services (and this
+         * console) are still alive here: say so on screen and stop.
+         * (The stock code never checked this status and jumped to the
+         * kernel with mem_map = NULL / count = 0.) */
+        console_printf("\r\nMARK EBS FAIL status=0x%x -- halted in the bootloader\r\n",
+                       (UINT64)status);
+        halt();
+    }
     /* After this point: NO UEFI calls! */
 
     /* 8. Fill BootInfo ------------------------------------------------ */

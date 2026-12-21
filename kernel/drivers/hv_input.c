@@ -148,7 +148,7 @@ static void mouse_packet(void *ctx, const UINT8 *d, UINT32 len, UINT64 trans_id)
         m->hid = rd ? HidAttach(rd, rlen, &kind) : NULL;
         kprintf("[HVINPUT] mouse: %04x:%04x, %d-byte report descriptor: %s\n",
                 psize - 8 >= 8 ? rd16(body + 4) : 0, psize - 8 >= 8 ? rd16(body + 6) : 0, rlen,
-                m->hid ? kind : "nothing NovaOS uses");
+                m->hid ? kind : "nothing Kandaka uses");
         if (m->hid) HidStart(m->hid);
         break;
     }

@@ -419,7 +419,7 @@ static void caps_common(WORD *tech, WORD *voices, WORD *notes, WORD *mask, DWORD
     *mask = 0xFFFF;
     *support = 0x1 | 0x2 | 0x8;                 /* MIDICAPS_VOLUME | LRVOLUME | STREAM */
 }
-static const char synth_name[] = "NovaOS Wavetable Synth";
+static const char synth_name[] = "Kandaka Wavetable Synth";
 
 MMAPI MMRESULT WINAPI midiOutGetDevCapsW(UINT_PTR dev, MIDIOUTCAPSW *c, UINT n)
 {

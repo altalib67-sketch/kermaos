@@ -1242,10 +1242,10 @@ void RamfsInit(void)
     seed_dir("\\", "Projects");
     seed_dir("\\", "Windows");
     seed_dir("\\Windows", "System32");
-    seed_dir("\\Projects", "NovaOS");
+    seed_dir("\\Projects", "Kandaka");
 
     seed_file("\\Documents", "Welcome.txt",
-        "Welcome to NovaOS!\n"
+        "Welcome to Kandaka!\n"
         "\n"
         "Things to try:\n"
         "  - Open Terminal from the dock and type 'help'.\n"
@@ -1254,13 +1254,13 @@ void RamfsInit(void)
         "  - Edit this file in Notepad and press Ctrl+S to save.\n"
         "\n"
         "Your files are kept on the computer's disk, so they are still\n"
-        "here after a restart (when NovaOS finds a disk it can use).\n");
+        "here after a restart (when Kandaka finds a disk it can use).\n");
     seed_file("\\Documents", "Shopping list.txt",
         "Milk\nEggs\nCoffee\nBread\n");
     seed_file("\\Personal", "Ideas.txt",
         "- Learn how an OS kernel schedules threads\n"
-        "- Build a tiny game for NovaOS\n");
-    seed_file("\\Projects\\NovaOS", "Roadmap.txt",
+        "- Build a tiny game for Kandaka\n");
+    seed_file("\\Projects\\Kandaka", "Roadmap.txt",
         "Phase 8   Interactive desktop            done\n"
         "Phase 9   Run a real .exe in user mode   next\n"
         "Phase 10  Win32 GUI subsystem\n"
@@ -1268,7 +1268,7 @@ void RamfsInit(void)
     seed_file("\\Windows", "win.ini",
         "; for 16-bit app support\n[fonts]\n[extensions]\n[mci extensions]\n[files]\n");
     seed_file("\\Windows\\System32", "README.txt",
-        "System files will live here once NovaOS can load real DLLs.\n");
+        "System files will live here once Kandaka can load real DLLs.\n");
 
     kprintf("[RAMFS] Drive C: ready (RAM disk)\n");
 }

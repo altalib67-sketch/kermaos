@@ -865,7 +865,7 @@ SHSTDAPI_(int) ShellAboutW(HWND h, LPCWSTR app, LPCWSTR other, HICON icon)
     (void)icon;
     WCHAR text[512];
     int o = 0;
-    const char *head = "NovaOS\n";
+    const char *head = "Kandaka\n";
     while (*head) text[o++] = (WCHAR)*head++;
     for (const WCHAR *c = other; c && *c && o < 500; c++) text[o++] = *c;
     text[o] = 0;

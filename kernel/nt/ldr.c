@@ -98,7 +98,7 @@ static int       g_nloading;
 void NtDrvBootOptions(void)
 {
     UINT32 v = 0;
-    g_test_signing = um_registry_get_dword(CONTROL_KEY "\\NovaOS", "TestSigning", &v) && v;
+    g_test_signing = um_registry_get_dword(CONTROL_KEY "\\Kandaka", "TestSigning", &v) && v;
     um_registry_set_sz(CONTROL_KEY, "SystemStartOptions", g_test_signing ? " TESTSIGNING" : "");
     if (g_test_signing) kprintf("[NT] Test signing on: drivers with a test signature load too (unsigned ones still do not)\n");
 }

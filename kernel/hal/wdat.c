@@ -229,7 +229,7 @@ static bool find(void)
     g_ent = (const WdatEntry *)((const UINT8 *)w + at);
     g_n = w->entries;
     if (!has(A_RESET) || !has(A_SET_COUNTDOWN) || !has(A_SET_RUNNING) || !has(A_SET_STOPPED)) {
-        kprintf("[WDAT] The firmware's WDAT table lacks an action NovaOS needs: not used\n");
+        kprintf("[WDAT] The firmware's WDAT table lacks an action Kandaka needs: not used\n");
         g_wdat = NULL;
         return false;
     }

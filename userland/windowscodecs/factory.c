@@ -70,7 +70,7 @@ static HRESULT STDMETHODCALLTYPE in_clsid(Info *i, CLSID *c)
     return S_OK;
 }
 static HRESULT STDMETHODCALLTYPE in_signing(Info *i, DWORD *s) { (void)i; if (!s) return E_INVALIDARG; *s = WICComponentSigned; return S_OK; }
-static HRESULT STDMETHODCALLTYPE in_author(Info *i, UINT n, WCHAR *b, UINT *a) { (void)i; return string_out(L"NovaOS", n, b, a); }
+static HRESULT STDMETHODCALLTYPE in_author(Info *i, UINT n, WCHAR *b, UINT *a) { (void)i; return string_out(L"Kandaka", n, b, a); }
 static HRESULT STDMETHODCALLTYPE in_vendor(Info *i, GUID *g) { (void)i; if (!g) return E_INVALIDARG; *g = GUID_VendorMicrosoft; return S_OK; }
 static HRESULT STDMETHODCALLTYPE in_version(Info *i, UINT n, WCHAR *b, UINT *a) { (void)i; return string_out(L"1.0.0.0", n, b, a); }
 static HRESULT STDMETHODCALLTYPE in_name(Info *i, UINT n, WCHAR *b, UINT *a)

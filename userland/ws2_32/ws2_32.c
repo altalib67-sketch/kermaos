@@ -46,7 +46,7 @@ int WSAStartup(WORD ver, LPWSADATA d)
         memset(d, 0, sizeof(*d));
         d->wVersion = 0x0202; d->wHighVersion = 0x0202;
         d->iMaxSockets = 0; d->iMaxUdpDg = 0;          /* (Winsock 2 has no fixed limits: 0, as on Windows) */
-        const char *desc = "NovaOS Winsock 2.2";
+        const char *desc = "Kandaka Winsock 2.2";
         for (int i = 0; desc[i]; i++) d->szDescription[i] = desc[i];
     }
     return 0;

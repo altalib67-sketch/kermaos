@@ -304,7 +304,7 @@ static Ctx *ctx_of(HCTX h)
 /* ---- WTInfo --------------------------------------------------------- */
 static void default_context(LOGCONTEXTW *lc, int sys)
 {
-    static const char a[] = "NovaOS Pen", b[] = "NovaOS Pen (system)";
+    static const char a[] = "Kandaka Pen", b[] = "Kandaka Pen (system)";
     memset(lc, 0, sizeof(*lc));
     const char *n = sys ? b : a;
     for (int i = 0; n[i] && i < LCNAMELEN - 1; i++) lc->lcName[i] = (WCHAR)n[i];
@@ -359,7 +359,7 @@ static UINT info(UINT cat, UINT idx, int wide, Answer *r)
     if (cat == 0) return ndev ? sizeof(LOGCONTEXTW) : 0;    /* the largest answer; 0: no Wintab here */
     if (cat == WTI_INTERFACE) {
         switch (idx) {
-        case IFC_WINTABID: put_str(r, "NovaOS Wintab", wide); break;
+        case IFC_WINTABID: put_str(r, "Kandaka Wintab", wide); break;
         case IFC_SPECVERSION: { WORD v = 0x0104; put(r, &v, 2); break; }
         case IFC_IMPLVERSION: { WORD v = 0x0100; put(r, &v, 2); break; }
         case IFC_NDEVICES: put_uint(r, (UINT)ndev); break;
@@ -403,7 +403,7 @@ static UINT info(UINT cat, UINT idx, int wide, Answer *r)
     if (cat == WTI_DEVICES) {                               /* device 0 only */
         if (!ndev) return 0;
         switch (idx) {
-        case DVC_NAME: put_str(r, "NovaOS Pen Tablet", wide); break;
+        case DVC_NAME: put_str(r, "Kandaka Pen Tablet", wide); break;
         case DVC_HARDWARE: put_uint(r, HWC_HARDPROX); break;
         case DVC_NCSRTYPES: put_uint(r, CURSORS); break;
         case DVC_FIRSTCSR: put_uint(r, 0); break;

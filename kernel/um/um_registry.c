@@ -760,7 +760,7 @@ static void defaults(void)
     /* HKLM\SOFTWARE */
     RegKey *nt = kpath("Machine\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", false);
     if (!has_value(nt, "ProductName")) {
-        kset_sz(nt, "ProductName", "NovaOS", 1);
+        kset_sz(nt, "ProductName", "Kandaka", 1);
         kset_sz(nt, "CurrentVersion", "6.3", 1);
         kset_sz(nt, "CurrentBuild", "18362", 1);
         kset_sz(nt, "CurrentBuildNumber", "18362", 1);
@@ -1044,7 +1044,7 @@ static void defaults(void)
     if (!has_value(env, "Path")) {
         kset_sz(env, "Path", "C:\\Programs;C:\\Windows\\System32", 2);
         kset_sz(env, "PATHEXT", ".COM;.EXE;.BAT;.CMD", 1);
-        kset_sz(env, "OS", "NovaOS", 1);
+        kset_sz(env, "OS", "Kandaka", 1);
         kset_sz(env, "PROCESSOR_ARCHITECTURE", "AMD64", 1);
         kset_sz(env, "NUMBER_OF_PROCESSORS", "1", 1);
         kset_sz(env, "TEMP", "C:\\Temp", 2);
@@ -1139,7 +1139,7 @@ static void defaults(void)
     add_cpus(1);                           /* the others once they start */
     RegKey *bios = kpath("Machine\\HARDWARE\\DESCRIPTION\\System\\BIOS", true);
     kset_sz(bios, "SystemManufacturer", "QEMU", 1);
-    kset_sz(bios, "SystemProductName", "NovaOS PC", 1);
+    kset_sz(bios, "SystemProductName", "Kandaka PC", 1);
 
     /* HKEY_USERS */
     const char *users[2] = { "User\\" USER_SID, "User\\.DEFAULT" };

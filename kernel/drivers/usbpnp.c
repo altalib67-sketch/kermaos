@@ -73,6 +73,7 @@ static void function_kind(const UsbPnpFn *f, PnpNode *n)
     case USBPNP_XPAD:  cls = "XnaComposite"; desc = "Xbox Controller"; break;
     case USBPNP_MSC:   desc = "USB Mass Storage Device"; break;
     case USBPNP_AUDIO: cls = "MEDIA"; desc = "USB Audio Device"; break;
+    case USBPNP_RNDIS: cls = "Net"; desc = "USB RNDIS Network Device"; break;
     default:
         cls = "";
         desc = f->cls == 3 ? "USB Input Device" : f->cls == 8 ? "USB Mass Storage Device" :

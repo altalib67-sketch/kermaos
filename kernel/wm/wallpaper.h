@@ -22,7 +22,7 @@
 
 /* NovaOS's own personalization choices: Theme (a theme's name), IconSet
  * (a folder of C:\Windows\Web\Icons, "" for the built-in drawings) */
-#define PERSONALIZE_KEY    "User\\" UM_USER_SID "\\Software\\NovaOS\\Personalization"
+#define PERSONALIZE_KEY    "User\\" UM_USER_SID "\\Software\\Kandaka\\Personalization"
 
 #define WALLPAPER_DIR      "\\Windows\\Web\\Wallpaper"
 #define WALLPAPER_DEFAULT  WALLPAPER_DIR "\\Aurora-Sunrise.png"

@@ -6,12 +6,12 @@
 # Produces an El Torito (no-emulation) UEFI-bootable ISO whose EFI System
 # Partition is a FAT image laid out as:
 #       /EFI/BOOT/BOOTX64.EFI   — bootloader (auto-discovered by UEFI firmware)
-#       /EFI/NOVA/kernel.elf    — kernel ELF (loaded by the bootloader)
-#       /EFI/NOVA/Files/...     — the files beside the kernel: wallpapers,
+#       /EFI/KANDAKA/kernel.elf    — kernel ELF (loaded by the bootloader)
+#       /EFI/KANDAKA/Files/...     — the files beside the kernel: wallpapers,
 #                                 icon sets, pictures (the files dir, by
 #                                 default userland/files; installed on drive
 #                                 C: at the same path, kernel/fs/bootfiles.h)
-#       /EFI/NOVA/bootlog.txt   — 1 MiB set aside for the boot log: started
+#       /EFI/KANDAKA/bootlog.txt   — 1 MiB set aside for the boot log: started
 #                                 from the ISO written to a USB stick, NovaOS
 #                                 writes its log into this file on the stick
 #                                 (the file also tells the bootloader that it
@@ -49,7 +49,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 ESP="$WORK/esp.img"
 ROOT="$WORK/root"
-mkdir -p "$ROOT/EFI/BOOT" "$ROOT/EFI/NOVA"
+mkdir -p "$ROOT/EFI/BOOT" "$ROOT/EFI/KANDAKA"
 
 # -------------------------------------------------------------------------
 # 1. Build the EFI System Partition (FAT) image, sized to fit the payload.
@@ -70,22 +70,22 @@ dd if=/dev/zero of="$ESP" bs=1024 count="$ESP_KB" status=none
 # Let mtools choose the FAT width from the image size.  A small ESP becomes
 # FAT12/FAT16 (all of which UEFI/OVMF mount); forcing FAT32 on a <33 MiB
 # image produces a filesystem firmware cannot read.
-mformat -i "$ESP" -v NOVA_EFI ::
-mmd     -i "$ESP" ::/EFI ::/EFI/BOOT ::/EFI/NOVA
+mformat -i "$ESP" -v KANDAKA_EFI ::
+mmd     -i "$ESP" ::/EFI ::/EFI/BOOT ::/EFI/KANDAKA
 mcopy   -i "$ESP" "$BOOTLOADER" ::/EFI/BOOT/BOOTX64.EFI
-mcopy   -i "$ESP" "$KERNEL"     ::/EFI/NOVA/kernel.elf
+mcopy   -i "$ESP" "$KERNEL"     ::/EFI/KANDAKA/kernel.elf
 if [ -d "$FILES" ] && [ -n "$(ls -A "$FILES")" ]; then
-    mmd     -i "$ESP" ::/EFI/NOVA/Files
-    mcopy   -s -i "$ESP" "$FILES"/* ::/EFI/NOVA/Files/
+    mmd     -i "$ESP" ::/EFI/KANDAKA/Files
+    mcopy   -s -i "$ESP" "$FILES"/* ::/EFI/KANDAKA/Files/
 fi
 # The boot log's space: one line saying what the file is, then blank lines
 # (written last, into an empty ESP's free space, so its clusters follow one
 # another, which is what the kernel needs to write it in place)
 {
-    printf 'NovaOS writes its boot log here when it starts from this USB stick.\n'
+    printf 'Kandaka writes its boot log here when it starts from this USB stick.\n'
     head -c $(( BOOTLOG_KB * 1024 - 68 )) /dev/zero | tr '\0' '\n'
 } > "$WORK/bootlog.txt"
-mcopy   -i "$ESP" "$WORK/bootlog.txt" ::/EFI/NOVA/bootlog.txt
+mcopy   -i "$ESP" "$WORK/bootlog.txt" ::/EFI/KANDAKA/bootlog.txt
 
 # -------------------------------------------------------------------------
 # 2. Stage the ESP image (as the El Torito EFI boot image) plus copies of
@@ -93,7 +93,7 @@ mcopy   -i "$ESP" "$WORK/bootlog.txt" ::/EFI/NOVA/bootlog.txt
 # -------------------------------------------------------------------------
 cp "$ESP"        "$ROOT/efiboot.img"
 cp "$BOOTLOADER" "$ROOT/EFI/BOOT/BOOTX64.EFI"
-cp "$KERNEL"     "$ROOT/EFI/NOVA/kernel.elf"
+cp "$KERNEL"     "$ROOT/EFI/KANDAKA/kernel.elf"
 
 # -------------------------------------------------------------------------
 # 3. Author the ISO. The FAT ESP (efiboot.img) is registered as a
@@ -109,7 +109,7 @@ cp "$KERNEL"     "$ROOT/EFI/NOVA/kernel.elf"
 # -------------------------------------------------------------------------
 echo "Authoring ISO: $ISO_OUT"
 xorriso -as mkisofs \
-    -V NOVAOS \
+    -V KANDAKA \
     -o "$ISO_OUT" \
     -e efiboot.img \
     -no-emul-boot \

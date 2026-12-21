@@ -1223,7 +1223,7 @@ FatVol *FatFormat(BlockDev *dev, UINT64 lba, UINT64 sectors, const char *label)
     rtc_read(&t);
     UINT32 serial = (UINT32)t.second << 24 | (UINT32)t.minute << 16 | (UINT32)t.hour << 8 | t.day;
     bs[0] = 0xEB; bs[1] = 0x58; bs[2] = 0x90;
-    memcpy(bs + 3, "NOVAOS  ", 8);
+    memcpy(bs + 3, "KANDAKA  ", 8);
     *(UINT16 *)(bs + 11) = BLOCK_SECTOR;
     bs[13] = (UINT8)spc;
     *(UINT16 *)(bs + 14) = (UINT16)reserved;

@@ -28,7 +28,7 @@ static const struct { const char *name; Glyph glyph; ActKind kind; int app; } g_
     { "Photos", GL_PICTURES, ACT_APP, APP_PHOTOS },
     { "Terminal", GL_CODE, ACT_APP, APP_TERMINAL },
     { "Settings", GL_GEAR, ACT_APP, APP_SETTINGS },
-    { "Install NovaOS", GL_PC, ACT_APP, APP_SETUP },
+    { "Install Kandaka", GL_PC, ACT_APP, APP_SETUP },
 };
 #define WORKSPACE_NAV_COUNT (9 + (SetupIsLive() ? 1 : 0))
 
@@ -80,7 +80,7 @@ static void draw_aurora_workspace(void)
     if (!aurora_workspace_visible()) return;
     int sw = GdiScreenW();
     AppDrawGlyph(GL_NOVA, 26, 22, 24, ACCENT);
-    GdiTextBold(62, 27, "N O V A O S", SH_TEXT);
+    GdiTextBold(62, 27, "K A N D A K A", SH_TEXT);
     GdiTextLarge(28, 60, g_clock_time, SH_TEXT);
     GdiTextT(28, 97, g_clock_short, SH_TEXT);
     GdiTextT(28, 122, "A brighter tomorrow lives", SH_TEXT2);

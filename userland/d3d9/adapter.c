@@ -174,9 +174,9 @@ static HRESULT WINAPI d_ident(D3D *d, UINT i, DWORD flags, D3DADAPTER_IDENTIFIER
     if (!id || i >= d_count(d) || !monitor_name(i, name)) return D3DERR_INVALIDCALL_;
     ZeroMemory(id, sizeof(*id));
     dd.cb = sizeof(dd);
-    if (!EnumDisplayDevicesW(NULL, i, &dd, 0)) lstrcpyW(dd.DeviceString, L"NovaOS Display Adapter");
+    if (!EnumDisplayDevicesW(NULL, i, &dd, 0)) lstrcpyW(dd.DeviceString, L"Kandaka Display Adapter");
     WideCharToMultiByte(CP_ACP, 0, dd.DeviceString, -1, id->Description, sizeof(id->Description), NULL, NULL);
-    lstrcpyA(id->Driver, "NovaOS");                 /* (no user-mode Direct3D driver) */
+    lstrcpyA(id->Driver, "Kandaka");                 /* (no user-mode Direct3D driver) */
     WideCharToMultiByte(CP_ACP, 0, name, -1, id->DeviceName, sizeof(id->DeviceName), NULL, NULL);
     id->DriverVersion.HighPart = 10 << 16;          /* 10.0.0.0 */
     card(i, c);

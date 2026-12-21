@@ -405,7 +405,7 @@ static void nv_started(void *ctx)
         if (rd32(n->nvs_reply + 12) == NVS_STATUS_OK) n->nvs_version = versions[i];
     }
     if (!n->nvs_version) {
-        kprintf("[NETVSC] The host took no NVSP version NovaOS speaks (5, 4, 2, 1)\n");
+        kprintf("[NETVSC] The host took no NVSP version Kandaka speaks (5, 4, 2, 1)\n");
         return;
     }
 

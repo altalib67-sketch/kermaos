@@ -87,6 +87,7 @@ void KeFatalStop(void);
 
 #define KASSERT(cond)  do {                                          \
     if (__builtin_expect(!(cond), 0)) {                             \
+        kprintf_set_fb_enabled(true);  /* a failure stays visible on screen even in a quiet boot */ \
         kprintf("ASSERTION FAILED: %s\n"                            \
                 "  at %s:%d in %s()\n",                             \
                 #cond, __FILE__, __LINE__, __func__);                \
@@ -97,6 +98,7 @@ void KeFatalStop(void);
 } while (0)
 
 #define KPANIC(fmt, ...) do {                                        \
+    kprintf_set_fb_enabled(true);  /* a panic stays visible on screen even in a quiet boot */ \
     kprintf("\n*** KERNEL PANIC ***\n");                             \
     kprintf("  " fmt "\n", ##__VA_ARGS__);                          \
     kprintf("  at %s:%d in %s()\n", __FILE__, __LINE__, __func__);  \

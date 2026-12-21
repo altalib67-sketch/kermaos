@@ -12,12 +12,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "NovaOS"
+            VALUE "CompanyName", "Kandaka"
             VALUE "FileDescription", "C++ standard library"
             VALUE "FileVersion", "14.42.34433.0"
             VALUE "InternalName", "msvcp140.dll"
             VALUE "OriginalFilename", "msvcp140.dll"
-            VALUE "ProductName", "NovaOS"
+            VALUE "ProductName", "Kandaka"
             VALUE "ProductVersion", "14.42.34433.0"
         END
     END

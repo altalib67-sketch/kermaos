@@ -557,7 +557,7 @@ static CONFIGRET driver_property(const NovaPnpNode *n, ULONG pid, PULONG type, P
             }
         }
         if (pid == 4) lstrcpynA(v, n->desc, sizeof(v));
-        if (pid == 9) lstrcpyA(v, "NovaOS");
+        if (pid == 9) lstrcpyA(v, "Kandaka");
     }
     if (!v[0]) { *len = 0; return CR_NO_SUCH_VALUE; }
     if (pid == 2) {

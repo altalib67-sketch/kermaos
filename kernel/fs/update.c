@@ -31,7 +31,7 @@
 _Static_assert(sizeof(UPDATE_SIGNING_KEY) == 1 || sizeof(UPDATE_SIGNING_KEY) == 65,
                "UPDATE_SIGNING_KEY (update_key.h) is 64 hex digits or empty");
 
-#define NOVA_DIR     "\\EFI\\NOVA"
+#define NOVA_DIR     "\\EFI\\KANDAKA"
 #define BOOT_DIR     "\\EFI\\BOOT"
 /* in NOVA_DIR (the boot loader knows these names too) */
 #define F_KERNEL     "kernel.elf"
@@ -251,7 +251,7 @@ static bool check_signature(const char *body, UINT32 len, UINT32 *signed_len)
         return true;
     }
     if (at == len) {
-        fail("The update channel is not signed, and this NovaOS installs only signed updates.");
+        fail("The update channel is not signed, and this Kandaka installs only signed updates.");
         return false;
     }
     const char *line = body + at;
@@ -265,7 +265,7 @@ static bool check_signature(const char *body, UINT32 len, UINT32 *signed_len)
     int k = 0;
     while (k < nkeys && memcmp(keys[k], key, 32)) k++;
     if (k == nkeys) {
-        fail("The update channel is signed with a key this NovaOS does not trust (%s...).", key_name(line + 18, name));
+        fail("The update channel is signed with a key this Kandaka does not trust (%s...).", key_name(line + 18, name));
         return false;
     }
     if (crypto_ed25519_check(sig, key, (const UINT8 *)body, at)) {
@@ -315,7 +315,7 @@ static bool parse_channel(const char *channel, const char *body, UINT32 len)
         if (rest) *rest++ = '\0'; else rest = line + n;
         while (*rest == ' ') rest++;
         if (!header) {
-            if (strcmp(line, "NovaOS") || strncmp(rest, "update 1", 8)) break;
+            if (strcmp(line, "NovaOS") || strncmp(rest, "update 1", 8)) break;   /* (the channel file's magic line: an external format, not branding) */
             header = true;
         } else if (!strcmp(line, "version")) {
             strncpy((char *)g_st.version, rest, sizeof(g_st.version) - 1);
@@ -328,7 +328,7 @@ static bool parse_channel(const char *channel, const char *body, UINT32 len)
         }
         /* (other lines: for later versions of the format) */
     }
-    if (!header) { fail("%s is not a NovaOS update channel.", channel); return false; }
+    if (!header) { fail("%s is not a Kandaka update channel.", channel); return false; }
     if (!g_st.version[0] || !g_kernel.present) { fail("The update channel names no version or kernel."); return false; }
     if (g_kernel.size > NET_HTTP_MAX || g_loader.size > NET_HTTP_MAX) { fail("The update is too large to download."); return false; }
     g_st.size = g_kernel.size + g_loader.size;
@@ -341,7 +341,7 @@ static bool check(void)
     UpdateGetChannel(channel, sizeof(channel));
     strcpy(g_channel_used, channel);
     set_state(UPDATE_CHECKING);
-    kprintf("[UPDATE] Checking %s (this is NovaOS %s)\n", channel, NovaVersion());
+    kprintf("[UPDATE] Checking %s (this is Kandaka %s)\n", channel, NovaVersion());
     const char *body;
     UINT32 blen;
     NetOp *op = fetch(channel, &body, &blen, false);
@@ -350,11 +350,11 @@ static bool check(void)
     NetRelease(op);
     if (!ok) return false;
     if (NovaVersionCompare((const char *)g_st.version, NovaVersion()) <= 0) {
-        kprintf("[UPDATE] NovaOS %s is up to date (the channel has %s)\n", NovaVersion(), (const char *)g_st.version);
+        kprintf("[UPDATE] Kandaka %s is up to date (the channel has %s)\n", NovaVersion(), (const char *)g_st.version);
         set_state(UPDATE_CURRENT);
         return true;
     }
-    kprintf("[UPDATE] NovaOS %s is available (%u KB): %s\n", (const char *)g_st.version,
+    kprintf("[UPDATE] Kandaka %s is available (%u KB): %s\n", (const char *)g_st.version,
             (unsigned)(g_st.size >> 10), (const char *)g_st.notes);
     set_state(UPDATE_AVAILABLE);
     return true;
@@ -533,11 +533,11 @@ static void install(void)
     char ver[NOVA_STAMP_VER_MAX];
     if (kdata[0] != 0x7F || kdata[1] != 'E' || kdata[2] != 'L' || kdata[3] != 'F' ||
         !stamped_version(kdata, g_kernel.size, ver)) {
-        fail("The downloaded kernel is not a NovaOS kernel.");
+        fail("The downloaded kernel is not a Kandaka kernel.");
         goto out;
     }
     if (strcmp(ver, (const char *)g_st.version)) {
-        fail("The downloaded kernel is NovaOS %s, not %s as the channel says.", ver, (const char *)g_st.version);
+        fail("The downloaded kernel is Kandaka %s, not %s as the channel says.", ver, (const char *)g_st.version);
         goto out;
     }
     if (g_loader.present) {
@@ -549,7 +549,7 @@ static void install(void)
     step("Writing the update to the EFI System Partition");
     UINT32 dir;
     FatVol *esp = esp_open(&dir);
-    if (!esp) { fail("The EFI System Partition NovaOS started from was not found."); goto out; }
+    if (!esp) { fail("The EFI System Partition Kandaka started from was not found."); goto out; }
     clear_staging(esp, dir, true);
     sync(esp);
     UINT64 need = g_kernel.size + g_loader.size + (1u << 20), room = FatFreeBytes(esp);
@@ -578,8 +578,8 @@ static void install(void)
         goto out;
     }
     esp_close(esp);
-    step("The update is ready: restart NovaOS to finish it");
-    kprintf("[UPDATE] NovaOS %s is staged; it starts at the next restart\n", (const char *)g_st.version);
+    step("The update is ready: restart Kandaka to finish it");
+    kprintf("[UPDATE] Kandaka %s is staged; it starts at the next restart\n", (const char *)g_st.version);
     set_state(UPDATE_READY);
 out:
     if (kop) NetRelease(kop);
@@ -595,7 +595,7 @@ static void update_thread(void *arg)
         UpdateGetChannel(channel, sizeof(channel));
         if ((g_st.state != UPDATE_AVAILABLE || strcmp(channel, g_channel_used)) && !check()) goto done;
         if (g_st.state == UPDATE_CURRENT) {
-            fail("There is no newer NovaOS than %s.", NovaVersion());
+            fail("There is no newer Kandaka than %s.", NovaVersion());
             goto done;
         }
         install();
@@ -609,7 +609,7 @@ done:
 static bool start(bool install_too)
 {
     if (SetupIsLive()) {
-        fail("NovaOS is running from its installation %s: install it first (a newer build is a new %s).",
+        fail("Kandaka is running from its installation %s: install it first (a newer build is a new %s).",
              SetupMediaName(), SetupMediaName());
         return false;
     }
@@ -638,7 +638,7 @@ void UpdateBootInfo(const BootInfo *info)
     if (!info || info->version < 3) return;
     g_boot_flags = info->boot_flags & (BOOT_FLAG_UPDATE_TRIAL | BOOT_FLAG_UPDATE_FAILED);
     if (g_boot_flags & BOOT_FLAG_UPDATE_TRIAL)
-        kprintf("[UPDATE] This is the update's first start (NovaOS %s, from \\EFI\\NOVA\\kernel.new)\n", NovaVersion());
+        kprintf("[UPDATE] This is the update's first start (Kandaka %s, from \\EFI\\KANDAKA\\kernel.new)\n", NovaVersion());
     if (g_boot_flags & BOOT_FLAG_UPDATE_FAILED)
         kprintf("[UPDATE] The boot loader started the previous kernel: the update did not finish starting\n");
 }
@@ -672,7 +672,7 @@ static void finish(FatVol *esp, UINT32 dir, const char *info)
     if (!ok) {
         /* (the trying mark stays: the next start goes back to the old kernel) */
         kprintf("[UPDATE] Could not finish the update on the EFI System Partition\n");
-        ksnprintf(g_notice, sizeof(g_notice), "The update to NovaOS %s could not be finished; the next restart goes back to %s.",
+        ksnprintf(g_notice, sizeof(g_notice), "The update to Kandaka %s could not be finished; the next restart goes back to %s.",
                   NovaVersion(), from[0] ? from : "the previous version");
         return;
     }
@@ -681,9 +681,9 @@ static void finish(FatVol *esp, UINT32 dir, const char *info)
     FatDelete(esp, dir, F_TRYING);                      /* last: the update is done */
     sync(esp);
     g_trial_finished = true;
-    kprintf("[UPDATE] Updated NovaOS from %s to %s (the previous kernel is kept as \\EFI\\NOVA\\kernel.old)\n",
+    kprintf("[UPDATE] Updated Kandaka from %s to %s (the previous kernel is kept as \\EFI\\KANDAKA\\kernel.old)\n",
             from[0] ? from : "?", NovaVersion());
-    ksnprintf(g_notice, sizeof(g_notice), "NovaOS was updated from %s to %s.", from[0] ? from : "?", NovaVersion());
+    ksnprintf(g_notice, sizeof(g_notice), "Kandaka was updated from %s to %s.", from[0] ? from : "?", NovaVersion());
     um_registry_set_sz(UPDATE_KEY, "LastUpdate", g_notice);
 }
 
@@ -693,7 +693,7 @@ static void boot_thread(void *arg)
     UINT32 dir;
     FatVol *esp = esp_open(&dir);
     if (!esp) {
-        if (g_boot_flags) kprintf("[UPDATE] The EFI System Partition NovaOS started from was not found\n");
+        if (g_boot_flags) kprintf("[UPDATE] The EFI System Partition Kandaka started from was not found\n");
         return;
     }
     UINT32 ilen = 0;
@@ -709,9 +709,9 @@ static void boot_thread(void *arg)
         if (!has_file(esp, NOVA_DIR "\\" F_KERNEL) && has_file(esp, NOVA_DIR "\\" F_OLD))
             FatRename(esp, dir, F_OLD, F_KERNEL);         /* (the power went in the middle of finishing) */
         sync(esp);
-        kprintf("[UPDATE] The update to NovaOS %s did not finish starting, so NovaOS %s started again; the update was removed\n",
+        kprintf("[UPDATE] The update to Kandaka %s did not finish starting, so Kandaka %s started again; the update was removed\n",
                 ver[0] ? ver : "?", NovaVersion());
-        ksnprintf(g_notice, sizeof(g_notice), "The update to NovaOS %s did not start, so NovaOS went back to %s.",
+        ksnprintf(g_notice, sizeof(g_notice), "The update to Kandaka %s did not start, so Kandaka went back to %s.",
                   ver[0] ? ver : "?", NovaVersion());
         um_registry_set_sz(UPDATE_KEY, "LastUpdate", g_notice);
     }
@@ -748,14 +748,14 @@ static void watch_thread(void *arg)
             seen = g_steps;
             since = now;
         } else if (now - since >= UPDATE_STALL_SECONDS * 100ull) {
-            kprintf("[UPDATE] The updated NovaOS %s made no progress for %u s while starting (last step: %s): "
+            kprintf("[UPDATE] The updated Kandaka %s made no progress for %u s while starting (last step: %s): "
                     "restarting to go back to the previous version\n", NovaVersion(), UPDATE_STALL_SECONDS, g_step);
             restart_back();
         }
         WatchdogReload();
         sched_sleep_until(&never, now + 100);
     }
-    kprintf("[UPDATE] The updated NovaOS %s reached the desktop: its start counts as good\n", NovaVersion());
+    kprintf("[UPDATE] The updated Kandaka %s reached the desktop: its start counts as good\n", NovaVersion());
     boot_thread(NULL);                                  /* (finish: the watchdog runs on until it is done) */
     WatchdogStop();
     g_watching = false;
@@ -814,7 +814,7 @@ void KeFatalStop(void)
     static volatile int once;
     if (!(g_boot_flags & BOOT_FLAG_UPDATE_TRIAL) || g_trial_finished || __atomic_exchange_n(&once, 1, __ATOMIC_SEQ_CST))
         return;
-    kprintf("[UPDATE] The updated NovaOS %s stopped while starting: restarting to go back to the previous version\n",
+    kprintf("[UPDATE] The updated Kandaka %s stopped while starting: restarting to go back to the previous version\n",
             NovaVersion());
     restart_back();
 }

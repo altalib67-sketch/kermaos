@@ -40,9 +40,9 @@ void SetupBootInfo(const BootInfo *info)
         kprintf("[SETUP] Running from the installation %s (kernel %u KB, loader %u KB in memory)\n",
                 SetupMediaName(), (unsigned)(g_media_kernel_size >> 10), (unsigned)(g_media_loader_size >> 10));
     else if (info->boot_flags & BOOT_FLAG_ENTRY_ADDED)
-        kprintf("[SETUP] Added the firmware boot entry \"NovaOS\" for this disk\n");
+        kprintf("[SETUP] Added the firmware boot entry \"Kandaka\" for this disk\n");
     else if (info->boot_flags & BOOT_FLAG_BOOT_ENTRY)
-        kprintf("[SETUP] The firmware has a \"NovaOS\" boot entry for this disk\n");
+        kprintf("[SETUP] The firmware has a \"Kandaka\" boot entry for this disk\n");
 }
 
 bool SetupIsLive(void) { return g_live; }
@@ -140,7 +140,7 @@ static void shrink_plan(SetupDisk *s, const DiskLayout *l)
             if (at > p->lba && (at - p->lba) * BLOCK_SECTOR >= min && at - p->lba < p->sectors) to = at - p->lba;
         }
         if (!to) {
-            ksnprintf(s->shrink_why, sizeof(s->shrink_why), "Windows' volume is too full to make room for NovaOS.");
+            ksnprintf(s->shrink_why, sizeof(s->shrink_why), "Windows' volume is too full to make room for Kandaka.");
             continue;
         }
         UINT64 room = end - align_up(p->lba + to);
@@ -176,7 +176,7 @@ int SetupListDisks(SetupDisk *out, int max)
         for (int k = 0; k < nf; k++) {
             FatEntry e;
             /* (from the disc, a disk with NovaOS on it is not what booted) */
-            if (!g_live && FatLookupPath(v[k], "\\EFI\\NOVA\\kernel.elf", &e) && !e.dir) s->boot = true;
+            if (!g_live && FatLookupPath(v[k], "\\EFI\\KANDAKA\\kernel.elf", &e) && !e.dir) s->boot = true;
             if (FatLookupPath(v[k], "\\EFI\\Microsoft\\Boot\\bootmgfw.efi", &e) && !e.dir) s->windows = true;
             if (!strcmp(FatLabel(v[k]), "NOVADATA")) s->fat_c = true;
             FatUnmount(v[k]);
@@ -185,7 +185,7 @@ int SetupListDisks(SetupDisk *out, int max)
         int nv = PersistDiskLabels(d, labels, sizeof(labels), &blank);
         s->nova = strstr(labels, "NOVA_EFI") && strstr(labels, "NOVADATA");
         if (blank)             ksnprintf(s->contents, sizeof(s->contents), "Empty");
-        else if (s->nova)      ksnprintf(s->contents, sizeof(s->contents), "NovaOS is installed on it");
+        else if (s->nova)      ksnprintf(s->contents, sizeof(s->contents), "Kandaka is installed on it");
         else if (nv)           ksnprintf(s->contents, sizeof(s->contents), "Volumes: %s", labels[0] ? labels : "no label");
         else                   ksnprintf(s->contents, sizeof(s->contents), "Unknown contents");
         if (l && !blank && DiskReadLayout(d, l) && l->style == DISK_GPT) {
@@ -251,7 +251,7 @@ static bool load_media(const UINT8 **kernel, UINT32 *ksize, const UINT8 **loader
         bool found = false;
         for (int k = 0; k < nv; k++) {
             FatEntry ke, le;
-            if (!found && FatLookupPath(v[k], "\\EFI\\NOVA\\kernel.elf", &ke) && !ke.dir &&
+            if (!found && FatLookupPath(v[k], "\\EFI\\KANDAKA\\kernel.elf", &ke) && !ke.dir &&
                 FatLookupPath(v[k], "\\EFI\\BOOT\\BOOTX64.EFI", &le) && !le.dir) {
                 g_kernel_copy = kmalloc(ke.size + 1);
                 g_loader_copy = kmalloc(le.size + 1);
@@ -378,7 +378,7 @@ static bool write_gpt(BlockDev *d, UINT64 *esp_lba, UINT64 *esp_sectors, UINT64 
     a = *data_lba; b = *data_lba + *data_sectors - 1;
     memcpy(e1 + 32, &a, 8);
     memcpy(e1 + 40, &b, 8);
-    put_name(e1, "NovaOS");
+    put_name(e1, "Kandaka");
     UINT32 ecrc = crc32(ent, GPT_TABLE_SEC * BLOCK_SECTOR);
 
     /* the header (primary at LBA 1; the backup mirrors it at the end) */
@@ -450,7 +450,7 @@ static bool beside_layout(BlockDev *d, DiskLayout *l, UINT64 esp_sectors,
     }
     if (!nums[1] || l->count + 2 > DISK_MAX_PARTS) return false;
     const UINT8 *types[2] = { DISK_TYPE_ESP, DISK_TYPE_BASIC };
-    const char *names[2] = { "EFI System Partition", "NovaOS" };
+    const char *names[2] = { "EFI System Partition", "Kandaka" };
     UINT64 at[2] = { *esp_lba, *data_lba }, len[2] = { esp_sectors, *data_sectors };
     for (int k = 0; k < 2; k++) {
         DiskPart *p = &l->part[l->count++];
@@ -528,7 +528,7 @@ static void var16(UINT16 *out, const char *s)
 
 static UINT32 boot_option(UINT8 *o, UINT32 num, UINT64 lba, UINT64 sectors, const UINT8 id[16])
 {
-    static const char desc[] = "NovaOS", file[] = "\\EFI\\BOOT\\BOOTX64.EFI";
+    static const char desc[] = "Kandaka", file[] = "\\EFI\\BOOT\\BOOTX64.EFI";
     UINT32 n = 6;
     UINT32 attrs = LOAD_OPTION_ACTIVE;
     memcpy(o, &attrs, 4);
@@ -577,7 +577,7 @@ static const UINT8 *option_hd(const UINT8 *o, UINT64 len)
 static void add_boot_entry(BlockDev *d, UINT32 num, UINT64 lba, UINT64 sectors, const UINT8 id[16])
 {
     if (!EfiRuntimeAvailable()) {
-        kprintf("[SETUP] No firmware variable services: NovaOS adds its boot entry on its first start\n");
+        kprintf("[SETUP] No firmware variable services: Kandaka adds its boot entry on its first start\n");
         return;
     }
     UINT8 *opt = kzalloc(256), *cur = kmalloc(1024);
@@ -605,7 +605,7 @@ static void add_boot_entry(BlockDev *d, UINT32 num, UINT64 lba, UINT64 sectors, 
     var16(name, entry);
     UINT64 st = use < 0 ? EFI_ERR(9) : EfiSetVariable(name, EFI_GLOBAL_GUID, EFI_VAR_NV_BS_RT, len, opt);
     if (st != EFI_OK) {
-        kprintf("[SETUP] Could not add the firmware boot entry (EFI status %llx): NovaOS adds it on its first start\n",
+        kprintf("[SETUP] Could not add the firmware boot entry (EFI status %llx): Kandaka adds it on its first start\n",
                 (unsigned long long)st);
         goto out;
     }
@@ -638,10 +638,10 @@ static void add_boot_entry(BlockDev *d, UINT32 num, UINT64 lba, UINT64 sectors, 
         }
     }
     if (first)
-        kprintf("[SETUP] Added the firmware boot entry %s \"NovaOS\" for %s, first in BootOrder%s%s%s\n",
+        kprintf("[SETUP] Added the firmware boot entry %s \"Kandaka\" for %s, first in BootOrder%s%s%s\n",
                 entry, d->name, next[0] ? " (then \"" : "", next, next[0] ? "\")" : "");
     else
-        kprintf("[SETUP] Added the firmware boot entry %s \"NovaOS\" for %s, but could not put it first in BootOrder\n",
+        kprintf("[SETUP] Added the firmware boot entry %s \"Kandaka\" for %s, but could not put it first in BootOrder\n",
                 entry, d->name);
 out:
     kfree(opt);
@@ -667,7 +667,7 @@ static bool make_room(BlockDev *d)
     shrink_plan(&s, l);
     if (!s.can_shrink) {
         kfree(l);
-        failed(s.shrink_why[0] ? s.shrink_why : "No volume on the disk can be shrunk to make room for NovaOS.");
+        failed(s.shrink_why[0] ? s.shrink_why : "No volume on the disk can be shrunk to make room for Kandaka.");
         return false;
     }
     step(4, "Making room: shrinking Windows' volume (files past its new end are moved)");
@@ -691,7 +691,7 @@ static bool make_room(BlockDev *d)
         failed(msg);
         return false;
     }
-    kprintf("[SETUP] Shrank the NTFS volume at %u MiB on %s from %u MiB to %u MiB to make room for NovaOS\n",
+    kprintf("[SETUP] Shrank the NTFS volume at %u MiB on %s from %u MiB to %u MiB to make room for Kandaka\n",
             (unsigned)(s.shrink_lba >> 11), d->name, (unsigned)(s.shrink_from >> 11), (unsigned)(s.shrink_to >> 11));
     return true;
 }
@@ -744,7 +744,7 @@ static void setup_thread(void *arg)
     const UINT8 *kernel, *loader;
     UINT32 ksize, lsize;
     if (!load_media(&kernel, &ksize, &loader, &lsize)) {
-        failed("The installation files were not found (boot from the NovaOS disc).");
+        failed("The installation files were not found (boot from the Kandaka disc).");
         return;
     }
 
@@ -760,20 +760,20 @@ static void setup_thread(void *arg)
     if (keep) {
         UINT64 need = esp_sec;
         if (!reinstall_layout(d, &esp_lba, &esp_sec, &esp_num, esp_id, &data_lba, &data_sec)) {
-            failed("NovaOS's partitions (NOVA_EFI and NOVADATA) were not found on the disk.");
+            failed("Kandaka's partitions (NOVA_EFI and NOVADATA) were not found on the disk.");
             return;
         }
         if (esp_sec < need) {
-            failed("NovaOS's EFI System Partition on the disk is too small for this version: erase the disk instead.");
+            failed("Kandaka's EFI System Partition on the disk is too small for this version: erase the disk instead.");
             return;
         }
         FatVol *fat_c = FatMount(d, data_lba);                   /* (an older NovaOS's FAT32 drive C: is not kept) */
         if (fat_c) {
             FatUnmount(fat_c);
-            failed("Drive C: on this disk is FAT32 (an older NovaOS); it is NTFS now. Copy your files off, then erase the disk.");
+            failed("Drive C: on this disk is FAT32 (an older Kandaka); it is NTFS now. Copy your files off, then erase the disk.");
             return;
         }
-        kprintf("[SETUP] Reinstalling NovaOS on %s: EFI System Partition at %u MiB (%u MiB) formatted again, "
+        kprintf("[SETUP] Reinstalling Kandaka on %s: EFI System Partition at %u MiB (%u MiB) formatted again, "
                 "NOVADATA at %u MiB (%u MiB) kept\n", d->name, (unsigned)(esp_lba >> 11), (unsigned)(esp_sec >> 11),
                 (unsigned)(data_lba >> 11), (unsigned)(data_sec >> 11));
     } else if (g_beside) {
@@ -781,16 +781,16 @@ static void setup_thread(void *arg)
         if (!layout || !beside_layout(d, layout, esp_sec, &esp_lba, &data_lba, &data_sec)) {
             kfree(layout);
             if (g_how == SETUP_SHRINK) DrivesAttach(d);
-            failed("There is not enough free space on the disk for NovaOS beside what is on it.");
+            failed("There is not enough free space on the disk for Kandaka beside what is on it.");
             return;
         }
         esp_num = layout->part[layout->count - 2].number;
         memcpy(esp_id, layout->part[layout->count - 2].id, 16);
         kprintf("[SETUP] Beside the %d partition%s on %s: EFI System Partition at %u MiB (%u MiB), "
-                "NovaOS at %u MiB (%u MiB)\n", layout->count - 2, layout->count == 3 ? "" : "s", d->name,
+                "Kandaka at %u MiB (%u MiB)\n", layout->count - 2, layout->count == 3 ? "" : "s", d->name,
                 (unsigned)(esp_lba >> 11), (unsigned)(esp_sec >> 11), (unsigned)(data_lba >> 11), (unsigned)(data_sec >> 11));
     } else if (!setup_layout(d->sectors, esp_sec, &esp_lba, &data_lba, &data_sec)) {
-        failed("The disk is too small for NovaOS and a staged update.");
+        failed("The disk is too small for Kandaka and a staged update.");
         return;
     }
 
@@ -798,7 +798,7 @@ static void setup_thread(void *arg)
     bool had_c = PersistActive(), c_here = PersistDevice() == d && !keep;
     if (c_here && PersistDirect()) {                             /* (the running system's own C:, docs/design/disk-c.md) */
         kfree(layout);
-        failed("NovaOS is running from this disk. Start from the installation media to install on it again.");
+        failed("Kandaka is running from this disk. Start from the installation media to install on it again.");
         return;
     }
     if (c_here) {
@@ -825,7 +825,7 @@ static void setup_thread(void *arg)
     }
     if (d->flush) d->flush(d);
 
-    step(18, keep ? "Formatting NovaOS's EFI System Partition again" : "Formatting the EFI System Partition");
+    step(18, keep ? "Formatting Kandaka's EFI System Partition again" : "Formatting the EFI System Partition");
     FatVol *esp = FatFormat(d, esp_lba, esp_sec, "NOVA_EFI");
     if (!esp) { failed("Could not format the EFI System Partition."); return; }
     UINT32 dir;
@@ -836,11 +836,11 @@ static void setup_thread(void *arg)
         failed("Could not copy the boot loader.");
         return;
     }
-    step(34, "Copying NovaOS (the kernel and its programs)");
-    if (!FatMkdirPath(esp, "\\EFI\\NOVA", &dir) ||
+    step(34, "Copying Kandaka (the kernel and its programs)");
+    if (!FatMkdirPath(esp, "\\EFI\\KANDAKA", &dir) ||
         !FatWriteFile(esp, dir, "kernel.elf", kernel, ksize)) {
         FatUnmount(esp);
-        failed("Could not copy the NovaOS system files (is the disk big enough?).");
+        failed("Could not copy the Kandaka system files (is the disk big enough?).");
         return;
     }
     step(52, "Copying the wallpapers, icons and pictures");
@@ -851,7 +851,7 @@ static void setup_thread(void *arg)
     }
     step(70, "Checking the copied files");
     FatEntry e;
-    bool good = FatSync(esp) && FatLookupPath(esp, "\\EFI\\NOVA\\kernel.elf", &e) && e.size == ksize;
+    bool good = FatSync(esp) && FatLookupPath(esp, "\\EFI\\KANDAKA\\kernel.elf", &e) && e.size == ksize;
     if (good) {
         /* read the kernel back and compare */
         UINT8 *back = kmalloc(ksize + 1);
@@ -879,9 +879,9 @@ static void setup_thread(void *arg)
     if (g_kernel_copy) { kfree(g_kernel_copy); g_kernel_copy = NULL; }
     if (g_loader_copy) { kfree(g_loader_copy); g_loader_copy = NULL; }
     if (g_beside || keep) DrivesAttach(d);                       /* (the other systems' volumes again) */
-    step(95, "Adding NovaOS to the firmware's boot menu");
+    step(95, "Adding Kandaka to the firmware's boot menu");
     add_boot_entry(d, esp_num, esp_lba, esp_sec, esp_id);
-    step(100, "NovaOS is installed");
+    step(100, "Kandaka is installed");
     g_status.state = SETUP_DONE;
 }
 
@@ -895,7 +895,7 @@ bool SetupStart(BlockDev *dev, SetupHow how)
     g_target = dev;
     g_how = how;
     g_beside = how == SETUP_BESIDE || how == SETUP_SHRINK;
-    kprintf("[SETUP] Installing NovaOS %s %s (%s, %u MiB), drive C: on %s\n", what[how],
+    kprintf("[SETUP] Installing Kandaka %s %s (%s, %u MiB), drive C: on %s\n", what[how],
             dev->name, dev->model, (unsigned)(dev->sectors >> 11), how == SETUP_REINSTALL ? "NOVADATA, kept" : "NTFS");
     if (!sched_create_thread("setup", setup_thread, NULL, PRIO_SERVICE)) {
         g_status.state = SETUP_FAILED;

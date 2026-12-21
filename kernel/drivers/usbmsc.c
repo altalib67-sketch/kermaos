@@ -215,6 +215,12 @@ void *UsbMscProbe(UsbDev *d, const UsbIface *f)
     m->in = UsbOpenPipe(d, ein, XFER_BYTES);
     m->out = UsbOpenPipe(d, eout, XFER_BYTES);
     if (!m->in || !m->out) { kfree(m); return NULL; }
+    /* A sick medium (a phone's driver-CD interface caught mid
+     * re-enumeration) can leave every SCSI phase unanswered for its
+     * full timeout; the pipes are patient so those waits sleep
+     * instead of spinning with the kernel lock held (v5). */
+    UsbPipeSetPatient(m->in, true, false);
+    UsbPipeSetPatient(m->out, true, false);
 
     UINT8 *buf = kmalloc(512);
     if (!buf) { kfree(m); return NULL; }

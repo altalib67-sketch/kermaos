@@ -26,7 +26,7 @@ static LONG g_mem_key_made;
 
 static void mem_xor(BYTE *b, ULONG n, ULONG opt)
 {
-    static const char shared[] = "NovaOS RtlEncryptMemory shared key";
+    static const char shared[] = "Kandaka RtlEncryptMemory shared key";
     if (!opt && InterlockedCompareExchange(&g_mem_key_made, 1, 0) == 0) {
         SystemFunction036(g_mem_key, sizeof(g_mem_key));
         g_mem_key_made = 2;

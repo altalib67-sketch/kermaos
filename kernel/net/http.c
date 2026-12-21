@@ -574,7 +574,7 @@ NetOp *NetHttpGetAddr(const NetIp *ip, UINT16 port, const char *host, const char
     if (port == (https ? 443 : 80)) ksnprintf(hostport, sizeof(hostport), "%s%s%s", lb, host, rb);
     else                            ksnprintf(hostport, sizeof(hostport), "%s%s%s:%u", lb, host, rb, port);
     int n = ksnprintf(op->request, sizeof(op->request),
-              "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: NovaOS/0.9\r\n"
+              "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: Kandaka/0.9\r\n"
               "Accept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n\r\n",
               path && *path ? path : "/", hostport);
     if (n < 0 || n >= (int)sizeof(op->request)) net_op_fail(op, "The web address is too long");   /* never send it cut */

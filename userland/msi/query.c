@@ -23,7 +23,7 @@
 
 #define MSIAPI __declspec(dllexport) UINT WINAPI
 
-#define PRODUCTS_KEY  L"SOFTWARE\\NovaOS\\Installer\\Products"
+#define PRODUCTS_KEY  L"SOFTWARE\\Kandaka\\Installer\\Products"
 #define UNINSTALL_KEY L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
 
 /* MSIINSTALLCONTEXT */
@@ -728,7 +728,7 @@ static UINT open_sourcelist(LPCWSTR code, LPCWSTR sid, DWORD ctx, DWORD options,
             for (DWORD j = 0; nth_patch(target, j, pc, NULL, 0); j++)
                 if (!_wcsicmp(pc, code)) { known = true; break; }
         if (!known) return E_UNKNOWN_PATCH;
-        _snwprintf(key, 400, L"SOFTWARE\\NovaOS\\Installer\\Patches\\%s\\SourceList", code);
+        _snwprintf(key, 400, L"SOFTWARE\\Kandaka\\Installer\\Patches\\%s\\SourceList", code);
     } else {
         if (!product_context(code, sid, ctx)) return E_UNKNOWN_PRODUCT;
         _snwprintf(key, 400, L"%s\\%s\\SourceList", PRODUCTS_KEY, code);

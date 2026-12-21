@@ -381,7 +381,7 @@ static void relocate(HvVideo *v)
             }
             v->vram_phys = at;
             v->vram_size = need;
-            kprintf("[HVVIDEO] Video memory at 0x%llx taken (%llu MiB): the screen is NovaOS's from here\n",
+            kprintf("[HVVIDEO] Video memory at 0x%llx taken (%llu MiB): the screen is Kandaka's from here\n",
                     (unsigned long long)at, (unsigned long long)(need >> 20));
             take_over(v);
             return;
@@ -413,7 +413,7 @@ static void video_started(void *ctx)
                 v->version ? "accepted" : "refused");
     }
     if (!v->version) {
-        kprintf("[HVVIDEO] The host took no version NovaOS speaks (3.5, 3.2, 3.0)\n");
+        kprintf("[HVVIDEO] The host took no version Kandaka speaks (3.5, 3.2, 3.0)\n");
         return;
     }
 
@@ -474,7 +474,7 @@ static void video_started(void *ctx)
         v->relocate = true;
         return;
     }
-    kprintf("[HVVIDEO] Video memory at 0x%llx taken: the screen is NovaOS's from here\n", (unsigned long long)base);
+    kprintf("[HVVIDEO] Video memory at 0x%llx taken: the screen is Kandaka's from here\n", (unsigned long long)base);
     take_over(v);
 }
 

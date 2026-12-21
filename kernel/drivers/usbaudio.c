@@ -463,7 +463,7 @@ static bool set_clock(UsbDev *d, const UsbIface *f, UINT8 term, UINT32 *rate)
                 rates_add(list, &n, le32(&range[2 + 12 * k]), le32(&range[6 + 12 * k]), le32(&range[10 + 12 * k]));
             UINT32 want = n ? pick_rate(list, n) : AUDIO_RATE;
             if (!want) {
-                kprintf("[USB] %s: audio clock %u offers no rate NovaOS can use\n", UsbDevName(d), id);
+                kprintf("[USB] %s: audio clock %u offers no rate Kandaka can use\n", UsbDevName(d), id);
                 return false;
             }
             memcpy(set, &want, 4);
@@ -644,7 +644,7 @@ void *UsbAudioProbe(UsbDev *d, const UsbIface *f)
     if (dir[0].found && dir[1].found && dir[0].as == dir[1].as)
         dir[1].found = false;                                /* (one interface streams one way) */
     if (!dir[0].found && !dir[1].found) {
-        kprintf("[USB] %s: audio device has no output or input NovaOS can use\n", UsbDevName(d));
+        kprintf("[USB] %s: audio device has no output or input Kandaka can use\n", UsbDevName(d));
         return NULL;
     }
     int slot = -1;

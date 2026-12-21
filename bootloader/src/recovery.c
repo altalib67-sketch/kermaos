@@ -55,11 +55,11 @@ typedef EFI_STATUS (__attribute__((ms_abi)) *STALL)(UINTN us);
 #define DEVICE_PATH_GUID \
     { 0x09576e91, 0x6d3f, 0x11d2, { 0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
 
-static CHAR16 STARTS_PATH[] = { '\\','E','F','I','\\','N','O','V','A','\\','s','t','a','r','t','s','.','c','n','t', 0 };
-static CHAR16 REQUEST_PATH[] = { '\\','E','F','I','\\','N','O','V','A','\\','r','e','c','o','v','e','r','y','.','r','e','q', 0 };
-static CHAR16 OLD_KERNEL_PATH[] = { '\\','E','F','I','\\','N','O','V','A','\\','k','e','r','n','e','l','.','o','l','d', 0 };
-static CHAR16 OLD_LOADER_PATH[] = { '\\','E','F','I','\\','N','O','V','A','\\','b','o','o','t','x','6','4','.','o','l','d', 0 };
-static CHAR16 DRIVE_C_PATH[] = { '\\','N','O','V','A','\\','C', 0 };
+static CHAR16 STARTS_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A','\\','s','t','a','r','t','s','.','c','n','t', 0 };
+static CHAR16 REQUEST_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A','\\','r','e','c','o','v','e','r','y','.','r','e','q', 0 };
+static CHAR16 OLD_KERNEL_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A','\\','k','e','r','n','e','l','.','o','l','d', 0 };
+static CHAR16 OLD_LOADER_PATH[] = { '\\','E','F','I','\\','K','A','N','D','A','K','A','\\','b','o','o','t','x','6','4','.','o','l','d', 0 };
+static CHAR16 DRIVE_C_PATH[] = { '\\','K','A','N','D','A','K','A','\\','C', 0 };
 static CHAR16 PREVIOUS_OPTION[] = { 'p','r','e','v','i','o','u','s', 0 };
 
 static EFI_BOOT_SERVICES *g_rbs;
@@ -202,7 +202,7 @@ static void start_previous_loader(void)
         li->LoadOptions = PREVIOUS_OPTION;
         li->LoadOptionsSize = (UINT32)sizeof(PREVIOUS_OPTION);
     }
-    console_printf("Starting the previous version's boot loader (\\EFI\\NOVA\\bootx64.old)\r\n");
+    console_printf("Starting the previous version's boot loader (\\EFI\\KANDAKA\\bootx64.old)\r\n");
     st = ((START_IMAGE)g_rbs->StartImage)(img, NULL, NULL);
     console_printf("The previous version's boot loader returned (status %x)\r\n", (UINT64)st);
 }
@@ -212,9 +212,9 @@ typedef struct { const char *name; int choice; } Line;
 static void draw(EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *out, const Line *m, int n, int sel, int left, int failed)
 {
     out->ClearScreen(out);
-    console_printf("NovaOS Advanced startup\r\n\r\n");
+    console_printf("Kandaka Advanced startup\r\n\r\n");
     if (failed)
-        console_printf("NovaOS didn't start correctly: the last %u starts stopped before the desktop.\r\n\r\n",
+        console_printf("Kandaka didn't start correctly: the last %u starts stopped before the desktop.\r\n\r\n",
                        (UINT64)failed);
     console_printf("Choose how to start:\r\n\r\n");
     for (int i = 0; i < n; i++)
@@ -232,8 +232,8 @@ static int menu(EFI_SYSTEM_TABLE *st, RecInput *in, int failed)
     STALL stall = (STALL)g_rbs->Stall;
     Line m[4];
     int n = 0;
-    m[n++] = (Line){ "Start NovaOS normally", RECOVERY_NORMAL };
-    if (exists(OLD_KERNEL_PATH)) m[n++] = (Line){ "Start the previous version of NovaOS", RECOVERY_PREVIOUS };
+    m[n++] = (Line){ "Start Kandaka normally", RECOVERY_NORMAL };
+    if (exists(OLD_KERNEL_PATH)) m[n++] = (Line){ "Start the previous version of Kandaka", RECOVERY_PREVIOUS };
     m[n++] = (Line){ "Safe mode", RECOVERY_SAFE_MODE };
     m[n++] = (Line){ "Startup repair", RECOVERY_REPAIR };
     int sel = failed ? n - 1 : 0, left = failed ? RECOVERY_SECONDS : -1, ticks = 0;

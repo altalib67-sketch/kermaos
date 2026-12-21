@@ -205,7 +205,7 @@ static BOOL display_device(int head, BOOL monitor, DWORD i, char name[32], char 
     }
     if (!mon_info((int)i, &m)) return FALSE;
     device_name((int)i, name);
-    strcpy(what, "NovaOS Display Adapter");
+    strcpy(what, "Kandaka Display Adapter");
     *state = 0x1 | (i == 0 ? 0x4 : 0);                      /* ATTACHED_TO_DESKTOP | PRIMARY_DEVICE */
     return TRUE;
 }
@@ -246,7 +246,7 @@ USERAPI BOOL EnumDisplayDevicesA(LPCSTR dev, DWORD i, void *dd, DWORD flags)
  * Display modes
  * ----------------------------------------------------------------------- */
 
-#define DISPLAY_NAME "NovaOS Display"
+#define DISPLAY_NAME "Kandaka Display"
 
 /* Display modes come from the kernel's display driver (NtNovaGuiCtl
  * CTL_HEAD_MODE): mode i = 0, 1, ... largest first, or

@@ -387,9 +387,9 @@ static const char *account_of(PSID sid, const char **domain, SID_NAME_USE *use)
     if (!sid || !IsValidSid(sid)) return 0;
     static NOVA_ACCOUNT a;                     /* (the name points into it) */
     ULONG rid = account_rid(sid);
-    if (rid && account_call(NOVA_ACCOUNT_GET, rid, 0, 0, &a)) { *domain = "NOVAOS"; *use = SidTypeUser; return a.Name; }
+    if (rid && account_call(NOVA_ACCOUNT_GET, rid, 0, 0, &a)) { *domain = "KANDAKA"; *use = SidTypeUser; return a.Name; }
     static const BYTE domain_sid[] = { 1, 4, 0, 0, 0, 0, 0, 5, 21, 0, 0, 0, 0xE8, 3, 0, 0, 0xD0, 7, 0, 0, 0xB8, 0x0B, 0, 0 };
-    if (EqualSid(sid, (PSID)domain_sid)) { *domain = "NOVAOS"; *use = SidTypeDomain; return "NOVAOS"; }
+    if (EqualSid(sid, (PSID)domain_sid)) { *domain = "KANDAKA"; *use = SidTypeDomain; return "KANDAKA"; }
     char str[200];
     if (!sid_to_string(sid, str, sizeof(str))) return 0;
     for (unsigned i = 0; i < sizeof(g_accounts) / sizeof(g_accounts[0]); i++) {
@@ -464,16 +464,16 @@ static const BYTE *account_named(const char *name, const char **domain, SID_NAME
     char pc[64];
     DWORD pcn = sizeof(pc);
     if (!GetComputerNameA(pc, &pcn)) pc[0] = 0;
-    BOOL here = !dl || ieq_s(name, dl, "NOVAOS") || ieq_s(name, dl, pc) || ieq_s(name, dl, ".");   /* (this machine) */
+    BOOL here = !dl || ieq_s(name, dl, "KANDAKA") || ieq_s(name, dl, pc) || ieq_s(name, dl, ".");   /* (this machine) */
     static BYTE user[28];                      /* (the account's SID, returned) */
     NOVA_ACCOUNT a;
     char one[21];
     if (here && nl <= 20) {
         memcpy(one, n, nl);
         one[nl] = 0;
-        if (account_call(NOVA_ACCOUNT_FIND, 0, one, 0, &a)) { account_sid(a.Rid, user); *domain = "NOVAOS"; *use = SidTypeUser; return user; }
+        if (account_call(NOVA_ACCOUNT_FIND, 0, one, 0, &a)) { account_sid(a.Rid, user); *domain = "KANDAKA"; *use = SidTypeUser; return user; }
     }
-    if (!dl && (ieq_s(n, nl, "NOVAOS") || ieq_s(n, nl, pc))) { *domain = "NOVAOS"; *use = SidTypeDomain; return domain_sid; }
+    if (!dl && (ieq_s(n, nl, "KANDAKA") || ieq_s(n, nl, pc))) { *domain = "KANDAKA"; *use = SidTypeDomain; return domain_sid; }
     for (unsigned i = 0; i < sizeof(g_accounts) / sizeof(g_accounts[0]); i++) {
         if (!ieq_s(n, nl, g_accounts[i].name)) continue;
         if (dl && !ieq_s(name, dl, g_accounts[i].domain)) continue;
@@ -750,7 +750,7 @@ static BOOL logon_utf8(const char *user, const char *domain, const char *pass, P
     DWORD pcn = sizeof(pc);
     if (!GetComputerNameA(pc, &pcn)) pc[0] = 0;
     size_t dl = domain ? strlen_(domain) : 0;
-    if (dl && !ieq_s(domain, dl, ".") && !ieq_s(domain, dl, "NOVAOS") && !ieq_s(domain, dl, pc)) {
+    if (dl && !ieq_s(domain, dl, ".") && !ieq_s(domain, dl, "KANDAKA") && !ieq_s(domain, dl, pc)) {
         *token = 0;
         SetLastError(1355 /* ERROR_NO_SUCH_DOMAIN */);
         return FALSE;
@@ -1621,7 +1621,7 @@ WINADVAPI NTSTATUS WINAPI LsaQueryInformationPolicy(LSA_HANDLE h, int cls, PVOID
         *(PSID *)(b + sizeof(LSA_US)) = 0;              /* no domain: not a member of one */
         break;
     case 5: {                                           /* PolicyAccountDomainInformation: { DomainName, DomainSid } */
-        lsa_str((LSA_US *)b, "NOVAOS", &tail);
+        lsa_str((LSA_US *)b, "KANDAKA", &tail);
         memcpy(tail, g_domain_sid, sizeof(g_domain_sid));
         *(PSID *)(b + sizeof(LSA_US)) = tail;
         break;

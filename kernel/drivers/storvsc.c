@@ -360,7 +360,7 @@ static void probe(Stor *s, UINT8 target, UINT8 lun)
     for (int i = 24; i >= 0 && (model[i] == ' ' || !model[i]); i--) model[i] = 0;
     if (type != 0) {
         kprintf("[STORVSC] controller %d, location %u: %s (%s): not used\n", s->number, lun, model,
-                type == 5 ? "DVD drive; NovaOS started from it already" : "not a disk");
+                type == 5 ? "DVD drive; Kandaka started from it already" : "not a disk");
         return;
     }
 
@@ -430,7 +430,7 @@ static void stor_started(void *ctx)
     for (UINT32 i = 0; i < sizeof(versions) / sizeof(versions[0]) && !v; i++)
         if (simple(s, VSTOR_QUERY_PROTOCOL, versions[i]) == 0) v = versions[i];
     if (!v) {
-        kprintf("[STORVSC] controller %d: the host took no protocol version NovaOS speaks (6.2, 6.0, 5.1)\n",
+        kprintf("[STORVSC] controller %d: the host took no protocol version Kandaka speaks (6.2, 6.0, 5.1)\n",
                 s->number);
         return;
     }

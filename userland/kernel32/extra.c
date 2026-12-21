@@ -2050,7 +2050,7 @@ WINBASEAPI BOOL WINAPI GetVolumeInformationW(LPCWSTR root, LPWSTR name, DWORD nn
         if (fs && nfs && put_w((const WCHAR *)(ai + 12), (int)al, fs, nfs) > al) return FALSE;
         return TRUE;
     }
-    if (name && nn) put_utf8_as_w("NovaOS", name, nn);
+    if (name && nn) put_utf8_as_w("Kandaka", name, nn);
     if (serial) *serial = VOLUME_SERIAL;
     if (maxlen) *maxlen = 47;
     if (flags) *flags = 0x2 | 0x4 | 0x400000;   /* CASE_PRESERVED_NAMES | UNICODE_ON_DISK | SUPPORTS_HARD_LINKS */

@@ -1426,7 +1426,7 @@ static UINT64 sys_nova_unimplemented(UINT64 a1, UINT64 a2, UINT64 a3, UINT64 a4)
     UmProcess *p = UmCurrent();
     const char *what = p->stub_names && a1 < (UINT64)p->nstubs ? p->stub_names[a1] : "an unknown function";
     char msg[160];
-    int n = ksnprintf(msg, sizeof(msg), "\r\n%s called %s, which NovaOS does not implement yet.\r\n", p->name, what);
+    int n = ksnprintf(msg, sizeof(msg), "\r\n%s called %s, which Kandaka does not implement yet.\r\n", p->name, what);
     kprintf("[UM] %s (PID %u): unimplemented %s\n", p->name, p->pid, what);
     if (p->con) um_console_write(p->con, msg, n);
     ksnprintf(p->why, sizeof(p->why), "unimplemented %s", what);

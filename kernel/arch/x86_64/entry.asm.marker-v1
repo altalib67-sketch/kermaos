@@ -1,0 +1,133 @@
+; entry.asm — x86_64 kernel entry point
+;
+; This is the VERY FIRST code that executes after the UEFI bootloader
+; jumps to us.  At this point:
+;
+;   - We are in 64-bit long mode with paging enabled
+;   - The bootloader's page tables are active (identity map + physmap + kernel)
+;   - RDI = physical address of BootInfo struct
+;   - We are executing at our virtual link address (0xFFFFFFFF80xxxxxx)
+;   - The stack pointer points somewhere in the physmap (bootloader's stack)
+;   - All segment registers have valid 64-bit descriptors from UEFI
+;
+; Our jobs:
+;   1. Set up a proper early kernel stack (we'll use a statically allocated
+;      .bss stack until the scheduler provides per-thread stacks)
+;   2. Zero the .bss section
+;   3. Call KiSystemStartup(BootInfo*) — the C entry point
+;   4. Halt if KiSystemStartup returns (it shouldn't)
+
+[BITS 64]
+[DEFAULT REL]
+
+SECTION .text.entry  ; Placed first by the linker script
+
+EXTERN KiSystemStartup
+EXTERN __bss_start
+EXTERN __bss_end
+EXTERN __kernel_stack_top
+
+GLOBAL _start
+_start:
+    cli                         ; DEBUG MARKER build: keep IF clear (the
+                                ; bootloader already masked it at EBS; the
+                                ; firmware IDT is still loaded until Step 7)
+    ; Save the BootInfo pointer (RDI) before we clobber registers
+    mov     r15, rdi
+
+    ; MARK K0 (block 2, green): _start reached — the jump and the CR3
+    ; switch worked and the kernel image is executing
+    mov     edx, 2
+    mov     esi, 0x00FF00
+    call    fb_mark
+
+    ; Switch to our static kernel stack
+    ; (__kernel_stack_top is defined at the end of .bss)
+    lea     rsp, [__kernel_stack_top]
+    xor     rbp, rbp            ; Clear frame pointer (clean backtraces)
+
+    ; Zero the BSS section
+    ; Using REP STOSD for speed — memset isn't available yet
+    lea     rdi, [__bss_start]
+    lea     rcx, [__bss_end]
+    sub     rcx, rdi            ; byte count
+    xor     eax, eax            ; fill value = 0
+    test    rcx, rcx
+    jz      .bss_done
+    ; Zero word by word (8 bytes at a time)
+    shr     rcx, 3              ; count in qwords
+    rep stosq
+    ; Handle trailing bytes (BSS should be page-aligned, but be safe)
+    lea     rdi, [__bss_start]
+    lea     rcx, [__bss_end]
+    sub     rcx, rdi
+    and     rcx, 7
+    rep stosb
+.bss_done:
+
+    ; MARK K1 (block 3, cyan): BSS zeroed on the static kernel stack
+    mov     edx, 3
+    mov     esi, 0x00FFFF
+    call    fb_mark
+
+    ; Restore BootInfo pointer
+    mov     rdi, r15
+
+    ; Align stack to 16 bytes (System V ABI requirement before function calls)
+    and     rsp, -16
+
+    ; Call the C kernel entry point
+    ; KiSystemStartup(const BootInfo *info_phys)
+    call    KiSystemStartup
+
+    ; Should never return — halt the CPU
+.halt:
+    cli
+    hlt
+    jmp     .halt
+
+; -----------------------------------------------------------------------
+; fb_mark — DEBUG MARKER (KermaOS diagnosis build, see MARKERS.md)
+; Draws one 48x48 block of the top-of-screen marker strip directly into
+; the GOP framebuffer through the IDENTITY map (BootInfo and the
+; framebuffer are physical addresses here; the bootloader's tables map
+; them 1:1).  No physmap, no BSS, no C environment needed.
+;   In:  edx = block index (x = 4 + idx*56), esi = color 0xRRGGBB
+;        r15 = BootInfo physical address
+;   Clobbers: rax, rcx, rdx, rsi, r8-r11.  Preserves r15 and the stack.
+; BootInfo.framebuffer offsets: base @32, pixels_per_scanline @56,
+; pixel_format @60 (0 = BGR byte order, 1 = RGB).
+; -----------------------------------------------------------------------
+fb_mark:
+    mov     rax, [r15+32]       ; framebuffer physical base
+    test    rax, rax
+    jz      .ret
+    mov     ecx, [r15+56]       ; pixels per scanline
+    test    ecx, ecx
+    jz      .ret
+    cmp     dword [r15+60], 0   ; BGR: 0xRRGGBB stores correctly as-is
+    je      .keep
+    bswap   esi                 ; RGB: need 0xBBGGRR in the low 3 bytes
+    shr     esi, 8
+.keep:
+    mov     r8d, edx
+    imul    r8d, 56
+    add     r8d, 4              ; x0
+    mov     r9d, 4              ; y = 4 .. 51
+.y:
+    cmp     r9d, 52
+    jae     .ret
+    mov     r10d, r9d
+    imul    r10d, ecx           ; y * stride
+    add     r10d, r8d           ; + x0
+    lea     r11, [rax + r10*4]
+    mov     edx, 48
+.x:
+    mov     [r11], esi
+    add     r11, 4
+    dec     edx
+    jnz     .x
+    inc     r9d
+    jmp     .y
+.ret:
+    ret

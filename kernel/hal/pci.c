@@ -289,8 +289,14 @@ static UINT64 bar_size(const PciDevice *d, int bar)
 
 #define PHYSMAP_SIZE (64ull << 30)
 /* MMIO window: after the physmap, in the same top-level page table entry,
- * which every address space shares (paging_create_process_pt) */
-static UINT64 g_mmio_next = PHYSMAP_BASE + (256ull << 30);
+ * which every address space shares (paging_create_process_pt).  The base
+ * must clear the physmap's real span, not just its nominal 64 GiB: the
+ * bootloader extends the physmap to the framebuffer's end (on the user's
+ * Acer the framebuffer sits at 256 GiB, so the physmap's huge pages cover
+ * the first GiB above 256 GiB and a window starting there can never be
+ * mapped into — every high BAR failed that way).  +320 GiB leaves the
+ * window 64 GiB before the mapped-allocation base at +384 GiB (vmm.c). */
+static UINT64 g_mmio_next = PHYSMAP_BASE + (320ull << 30);
 static KSpinLock g_mmio_lock = KSPINLOCK_INIT;
 
 volatile void *PciMapBar(const PciDevice *d, int bar)
@@ -315,8 +321,12 @@ volatile void *PciMapPhysical(UINT64 pa, UINT64 size)
     g_mmio_next += size;
     spin_unlock_irqrestore(&g_mmio_lock, s);
     if (!NT_SUCCESS(paging_map((uintptr_t)va, (uintptr_t)pa, (size_t)size,
-                               MAP_WRITABLE | MAP_NO_CACHE | MAP_NO_EXEC)))
+                               MAP_WRITABLE | MAP_NO_CACHE | MAP_NO_EXEC))) {
+        kprintf("[PCI] paging_map of %llx at VA %llx (%llu bytes) failed\n",
+                (unsigned long long)pa, (unsigned long long)va,
+                (unsigned long long)size);
         return NULL;
+    }
     return (volatile void *)(uintptr_t)(va + off);
 }
 

@@ -148,7 +148,7 @@ static int page_system(int x, int y, int w)
     GdiRoundGradV(RECT(x + 20, y + 20, 88, 56), 6, GDI_C(0x3A, 0x8A, 0xF0), GDI_C(0x2A, 0xC8, 0xC8));
     GdiTextLarge(x + 128, y + 20, "NOVA-PC", UI_TEXT);
     char ver[64];
-    ksnprintf(ver, sizeof(ver), "NovaOS %s  -  desktop", NovaVersion());
+    ksnprintf(ver, sizeof(ver), "Kandaka %s  -  desktop", NovaVersion());
     GdiTextT(x + 128, y + 54, ver, UI_TEXT2);
     y += 112;
     row(x, y, w, "Processor", cpu);           y += 50;
@@ -202,7 +202,7 @@ static void recovery_click(Settings *st, int x, int y, int px, int py, int pw)
     if (UiHit(r_rec_restart(px, py, pw), x, y)) {
         st->rec_ask = false;
         if (RecoveryRequestMenu()) DesktopPowerRequest(POWER_RESTART);
-        else ksnprintf(st->rec_note, sizeof(st->rec_note), "Advanced startup needs NovaOS installed on a disk.");
+        else ksnprintf(st->rec_note, sizeof(st->rec_note), "Advanced startup needs Kandaka installed on a disk.");
     } else if (UiHit(r_rec_reset(px, py, pw), x, y)) {
         if (!st->rec_ask) { st->rec_ask = true; st->rec_note[0] = '\0'; return; }
         st->rec_ask = false;
@@ -449,6 +449,62 @@ static void sound_row_click(bool capture, const AudioDevice *a, int dx, int w)
     AudioSetDefault(capture, a->id);
 }
 
+/* The test-sound button's top, in page coordinates below the inputs */
+static int sound_test_dy(const SoundDevs *d)
+{
+    return sound_in_dy(d) + SOUND_HEAD + (d->nin ? d->nin : 1) * SOUND_ROW + SOUND_GAP;
+}
+
+/* One period of a 600 Hz sine at 48 kHz (80 samples), amplitude ~1/3 */
+static const INT16 g_tone_period[80] = {
+    0, 863, 1721, 2568, 3399, 4210, 4994, 5747,
+    6466, 7144, 7778, 8364, 8899, 9379, 9801, 10163,
+    10462, 10696, 10865, 10966, 11000, 10966, 10865, 10696,
+    10462, 10163, 9801, 9379, 8899, 8364, 7778, 7144,
+    6466, 5747, 4994, 4210, 3399, 2568, 1721, 863,
+    0, -863, -1721, -2568, -3399, -4210, -4994, -5747,
+    -6466, -7144, -7778, -8364, -8899, -9379, -9801, -10163,
+    -10462, -10696, -10865, -10966, -11000, -10966, -10865, -10696,
+    -10462, -10163, -9801, -9379, -8899, -8364, -7778, -7144,
+    -6466, -5747, -4994, -4210, -3399, -2568, -1721, -863,
+};
+
+/* Play a short built-in tone through the default output, so the sound
+ * can be checked without a media file.  One stream is kept for the
+ * button's lifetime and re-flushed per click. */
+static void sound_test_tone(void)
+{
+    static int stream = -1;
+    if (!AudioPresent()) {
+        kprintf("[SETTINGS] test sound: no output device\n");
+        return;
+    }
+    if (stream < 0) stream = AudioOpen(0, false);
+    if (stream < 0) {
+        kprintf("[SETTINGS] test sound: no free stream\n");
+        return;
+    }
+    const UINT32 frames = 48000 * 9 / 10;          /* 0.9 s at 48 kHz */
+    INT16 *buf = kmalloc((size_t)frames * 2 * sizeof(INT16));
+    if (!buf) return;
+    for (UINT32 i = 0; i < frames; i++) {
+        INT32 v = g_tone_period[i % 80];
+        UINT32 fade = i < 240 ? i : frames - i < 240 ? frames - i : 240;
+        v = v * (INT32)fade / 240;
+        buf[2 * i] = buf[2 * i + 1] = (INT16)v;
+    }
+    AudioFlush(stream);
+    UINT32 done = 0;
+    while (done < frames) {
+        UINT32 got = AudioWrite(stream, buf + (size_t)done * 2, frames - done);
+        if (!got) break;
+        done += got;
+    }
+    kfree(buf);
+    AudioRun(stream, true);
+    kprintf("[SETTINGS] test sound played (600 Hz, 0.9 s, %u frames)\n", done);
+}
+
 static int page_sound(Settings *st, int x, int y, int w)
 {
     SoundDevs d;
@@ -461,7 +517,10 @@ static int page_sound(Settings *st, int x, int y, int w)
     GdiTextBold(x, iy, "Input: choose a device for speaking or recording", UI_TEXT);
     for (int i = 0; i < d.nin; i++) sound_row(x, iy + SOUND_HEAD + i * SOUND_ROW, w, &d.in[i]);
     if (!d.nin) row(x, iy + SOUND_HEAD, w, "No input devices found", "");
-    return iy + SOUND_HEAD + (d.nin ? d.nin : 1) * SOUND_ROW;
+    int by = y + sound_test_dy(&d);
+    UiButton(RECT(x, by, 190, 34), "Play test sound", false);
+    GdiTextT(x + 206, by + 9, "A short tone through the output above", UI_TEXT2);
+    return by + 34 + 8;
 }
 
 /* A click on the Sound page at page coordinates (@dx, @dy) below its top */
@@ -477,7 +536,9 @@ static void sound_click(int dx, int dy, int w)
     }
     int iy = dy - sound_in_dy(&d) - SOUND_HEAD;
     r = iy / SOUND_ROW;
-    if (iy >= 0 && iy % SOUND_ROW < 44 && r < d.nin) sound_row_click(true, &d.in[r], dx, w);
+    if (iy >= 0 && iy % SOUND_ROW < 44 && r < d.nin) { sound_row_click(true, &d.in[r], dx, w); return; }
+    int by = sound_test_dy(&d);
+    if (dx < 190 && dy >= by && dy < by + 34) sound_test_tone();
 }
 
 static int page_storage(int x, int y, int w)
@@ -850,7 +911,7 @@ static bool wifi_poll(Settings *st)
                                                      "digits; a WPA3 password 8 to 63 characters."); break;
         case WLAN_NEEDS_KEY:   ksnprintf(st->wifi_note, sizeof(st->wifi_note), "Type the network security key for \"%s\".", s);
                                break;
-        case WLAN_UNSUPPORTED: ksnprintf(st->wifi_note, sizeof(st->wifi_note), "\"%s\" uses security NovaOS does not "
+        case WLAN_UNSUPPORTED: ksnprintf(st->wifi_note, sizeof(st->wifi_note), "\"%s\" uses security Kandaka does not "
                                          "support yet (WEP, WPA or WPA3-Enterprise 192-bit).", s); break;
         case WLAN_NEEDS_USER:  ksnprintf(st->wifi_note, sizeof(st->wifi_note), "\"%s\" is an Enterprise network: type your "
                                          "user name and password, or import your certificate (certutil -importpfx).", s);
@@ -1914,7 +1975,7 @@ static void prn_key(Settings *st, const KeyEvent *k)
 
 static int page_about(int x, int y, int w)
 {
-    GdiTextLarge(x, y, "NovaOS", UI_TEXT);             y += 40;
+    GdiTextLarge(x, y, "Kandaka", UI_TEXT);             y += 40;
     char ver[96];
     ksnprintf(ver, sizeof(ver), "Version %s  -  a Windows-compatible OS research project", NovaVersion());
     GdiTextT(x, y, ver, UI_TEXT2); y += 34;

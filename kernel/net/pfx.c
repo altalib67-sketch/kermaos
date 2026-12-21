@@ -249,7 +249,7 @@ const char *PfxErrorText(int err)
     case PFX_OK:           return "OK";
     case PFX_BAD_FORMAT:   return "Not a valid PFX (PKCS #12) file";
     case PFX_BAD_PASSWORD: return "The specified network password is not correct";
-    case PFX_UNSUPPORTED:  return "The PFX file uses an algorithm NovaOS does not support (RC2, PBMAC1)";
+    case PFX_UNSUPPORTED:  return "The PFX file uses an algorithm Kandaka does not support (RC2, PBMAC1)";
     case PFX_NO_KEY:       return "The PFX file has no private key, or no certificate for its key";
     case PFX_NO_MEMORY:    return "Out of memory";
     default:               return "The PFX file could not be read";

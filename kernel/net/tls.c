@@ -155,7 +155,7 @@ void TlsInit(void)
     psa_status_t ps = psa_crypto_init();                 /* TLS 1.3 needs PSA */
     mbedtls_entropy_init(&g_entropy);
     mbedtls_ctr_drbg_init(&g_drbg);
-    static const char pers[] = "NovaOS TLS client";
+    static const char pers[] = "Kandaka TLS client";
     int r = mbedtls_ctr_drbg_seed(&g_drbg, mbedtls_entropy_func, &g_entropy,
                                   (const unsigned char *)pers, sizeof(pers) - 1);
     if (ps != PSA_SUCCESS || r) {

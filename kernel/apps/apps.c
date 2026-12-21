@@ -13,6 +13,37 @@
 #include "../arch/x86_64/cpu.h"
 #include "../um/um.h"
 #include "../gdi/icon.h"
+#include "../fs/ramfs.h"
+#include "../fs/persist.h"
+
+/* -----------------------------------------------------------------------
+ * App/player phase marker (v5, Part 3): the Firefox-launch wedge on the
+ * Acer left no trace, so the last app phase is persisted to
+ * C:\apphase.txt (flushed on change, volume sync throttled) — after a
+ * freeze and a hard power cycle, the file names where startup stopped:
+ * launch-begin -> launch-spawned -> program-first-window, and the
+ * player's open/load/play/finished/close around them.
+ * ----------------------------------------------------------------------- */
+static UINT64 g_app_phase_sync;
+void AppPhaseNote(const char *phase, const char *detail)
+{
+    kprintf("[PHASE] %s (%s)\n", phase, detail ? detail : "");
+    RamNode *root = RamfsRoot();
+    if (!root) return;
+    RamNode *f = RamfsFind(root, "apphase.txt");
+    if (!f) f = RamfsCreate(root, "apphase.txt", false);
+    if (!f) return;
+    char buf[256];
+    int n = ksnprintf(buf, sizeof(buf),
+        "last app phase: %s (%s) at tick %llu - if the machine froze, "
+        "this was the last step that completed.\n",
+        phase, detail ? detail : "", (unsigned long long)sched_ticks());
+    if (n > 0) RamfsWrite(f, buf, (UINT32)n);
+    if (PersistActive() && sched_ticks() - g_app_phase_sync >= 50) {
+        g_app_phase_sync = sched_ticks();
+        PersistSync();
+    }
+}
 
 static const AppInfo g_apps[APP_COUNT] = {
     [APP_TERMINAL]    = { "Terminal",               ">_", GDI_C(0x1E,0x1E,0x1E), true,  true  },
@@ -24,8 +55,9 @@ static const AppInfo g_apps[APP_COUNT] = {
     [APP_NETSURF]     = { "NetSurf",                "",   GDI_C(0x3A,0x6E,0xF0), true,  true  },
     [APP_STORE]       = { "App Store",              "",   GDI_C(0x18,0x6A,0xD8), true,  false },
     [APP_PHOTOS]      = { "Photos",                 "",   GDI_C(0x2E,0xA0,0x8A), true,  true  },
-    [APP_SETUP]       = { "Install NovaOS",         "",   GDI_C(0x1C,0x6E,0xC8), true,  false },
-    [APP_WELCOME]     = { "Welcome to NovaOS",      "",   GDI_C(0x2A,0x9A,0x7A), true,  false },
+    [APP_MEDIAPLAYER] = { "Media Player",           "",   GDI_C(0x7A,0x2A,0xC8), true,  false },
+    [APP_SETUP]       = { "Install Kandaka",         "",   GDI_C(0x1C,0x6E,0xC8), true,  false },
+    [APP_WELCOME]     = { "Welcome to Kandaka",      "",   GDI_C(0x2A,0x9A,0x7A), true,  false },
     [APP_XBOX]        = { "Xbox",                   "X",  GDI_C(0x10,0x7C,0x10), false, false },
     [APP_SKYPE]       = { "Skype",                  "S",  GDI_C(0x1E,0x9A,0xE0), false, false },
     [APP_PHOTOSHOP]   = { "Adobe Photoshop 2025",   "Ps", GDI_C(0x05,0x1A,0x2E), false, false },
@@ -85,8 +117,11 @@ static void firefox_launch(void)
 {
     RamNode *exe = RamfsResolve(NULL, "\\Programs\\Mozilla Firefox\\core\\firefox.exe");
     if (!exe) { netsurf_launch(); return; }
+    AppPhaseNote("launch-begin", "firefox.exe");
     if (!UmSpawnDetached(exe, "\"C:\\Programs\\Mozilla Firefox\\core\\firefox.exe\"", exe->parent))
         kprintf("[APPS] Cannot start Firefox: out of memory\n");
+    else
+        AppPhaseNote("launch-spawned", "firefox.exe");
 }
 
 /* Task Manager is a Windows program (userland/programs/taskmgr.c) */
@@ -100,6 +135,7 @@ static void taskmgr_launch(void)
 void AppLaunch(AppId id)
 {
     const AppInfo *a = AppGetInfo(id);
+    AppPhaseNote("launch", a->name);
     note_recent(id);
     if (!a->multi) {
         WND *w = WmFindApp(id);
@@ -114,6 +150,7 @@ void AppLaunch(AppId id)
     case APP_NETSURF:  netsurf_launch(); break;
     case APP_FIREFOX:  firefox_launch(); break;
     case APP_PHOTOS:   PhotosOpen(NULL); break;
+    case APP_MEDIAPLAYER: MediaPlayerOpen(NULL); break;
     case APP_STORE:    StoreOpen(); break;
     case APP_SETUP:    SetupOpen(); break;
     case APP_WELCOME:  WelcomeOpen(); break;
@@ -140,6 +177,7 @@ bool AppByName(const char *name, AppId *out)
         { "calendar", APP_CALENDAR }, { "clock", APP_CALENDAR },
         { "browser",  APP_FIREFOX  },    /* "netsurf" itself runs the program */
         { "photos",   APP_PHOTOS   }, { "pictures", APP_PHOTOS },
+        { "media",    APP_MEDIAPLAYER }, { "player", APP_MEDIAPLAYER }, { "mediaplayer", APP_MEDIAPLAYER },
         { "store",    APP_STORE    }, { "appstore", APP_STORE },
         { "setup",    APP_SETUP    }, { "installer", APP_SETUP },
         { "welcome",  APP_WELCOME  }, { "oobe", APP_WELCOME },
@@ -210,7 +248,7 @@ static bool has_ext(const char *name, const char *ext)     /* case-insensitive *
     return true;
 }
 
-typedef enum { FT_OTHER, FT_TEXT, FT_ICON, FT_PNG, FT_EXE, FT_DLL, FT_CURSOR, FT_MSI, FT_APPX, FT_LINK } FileType;
+typedef enum { FT_OTHER, FT_TEXT, FT_ICON, FT_PNG, FT_EXE, FT_DLL, FT_CURSOR, FT_MSI, FT_APPX, FT_LINK, FT_MEDIA } FileType;
 
 static FileType file_type(const RamNode *f)
 {
@@ -223,6 +261,8 @@ static FileType file_type(const RamNode *f)
     if (has_ext(f->name, ".msi")) return FT_MSI;
     if (has_ext(f->name, ".msix") || has_ext(f->name, ".appx")) return FT_APPX;
     if (has_ext(f->name, ".lnk")) return FT_LINK;
+    if (has_ext(f->name, ".wav") || has_ext(f->name, ".mp3") || has_ext(f->name, ".mp4"))
+        return FT_MEDIA;
     if (has_ext(f->name, ".txt") || has_ext(f->name, ".md") || has_ext(f->name, ".log") ||
         has_ext(f->name, ".ini") || has_ext(f->name, ".c") || has_ext(f->name, ".h"))
         return FT_TEXT;
@@ -243,6 +283,10 @@ const char *AppFileTypeName(const RamNode *f)
     case FT_APPX:   return "App Package";
     case FT_LINK:   return "Shortcut";
     case FT_TEXT:   return "Text Document";
+    case FT_MEDIA:
+        if (has_ext(f->name, ".wav")) return "WAV audio";
+        if (has_ext(f->name, ".mp3")) return "MP3 audio";
+        return "MP4 video";
     default:        return "File";
     }
 }
@@ -383,6 +427,9 @@ void AppOpenFile(RamNode *file)
         break;
     case FT_ICON: case FT_CURSOR: case FT_PNG:
         PhotosOpen(file);
+        break;
+    case FT_MEDIA:
+        MediaPlayerOpen(file);
         break;
     case FT_EXE:
         AppRunProgram(file, file->name);
@@ -1078,6 +1125,12 @@ void AppDrawIcon(AppId id, int x, int y, int s)
         poly(mt, 5, false, x, y, s, w); poly(base, 2, false, x, y, s, w);
         GdiFillCircle(x + s * 66 / 100, y + s * 32 / 100, s * 8 / 100 + 1, w);
         break; }
+    case APP_MEDIAPLAYER: {
+        /* a play triangle on a violet tile */
+        static const P tri[] = { {38,30}, {38,70}, {72,50} };
+        tile(x, y, s, GDI_C(0xB0, 0x6A, 0xE8), GDI_C(0x7A, 0x2A, 0xC8));
+        poly(tri, 3, true, x, y, s, w);
+        break; }
     case APP_SETUP: {
         /* a disc over a drive: installing */
         tile(x, y, s, GDI_C(0x5A, 0xA8, 0xF0), GDI_C(0x1C, 0x5E, 0xB8));
@@ -1228,8 +1281,8 @@ static void ph_paint(WND *w)
     AppId id = (AppId)w->app;
     AppDrawIcon(id, c.x + 24, c.y + 24, 48);
     GdiTextBold(c.x + 92, c.y + 26, AppGetInfo(id)->name, UI_TEXT);
-    GdiTextT(c.x + 92, c.y + 48, "isn't available on NovaOS yet.", UI_TEXT2);
-    GdiTextT(c.x + 92, c.y + 70, "NovaOS runs Windows programs from C:\\Programs,", UI_TEXT3);
+    GdiTextT(c.x + 92, c.y + 48, "isn't available on Kandaka yet.", UI_TEXT2);
+    GdiTextT(c.x + 92, c.y + 70, "Kandaka runs Windows programs from C:\\Programs,", UI_TEXT3);
     GdiTextT(c.x + 92, c.y + 88, "but this one isn't installed.", UI_TEXT3);
     UiButton(ph_ok(w), "OK", true);
 }

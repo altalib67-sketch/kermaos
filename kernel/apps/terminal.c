@@ -21,6 +21,7 @@
 #include "../net/net.h"
 #include "../nt/wlan.h"
 #include "../drivers/usb.h"
+#include "../drivers/iwlwifi.h"
 #include "../drivers/virtio_input.h"
 #include "../drivers/hda.h"
 #include "../drivers/sof.h"
@@ -263,7 +264,7 @@ static void cmd_help(Term *t)
         "  store open          open the App Store window\n"
         "  store refresh       update the JSON app catalog\n"
         "  store close         close the App Store window\n"
-        "  store updates       open the App Store's updates for NovaOS\n"
+        "  store updates       open the App Store's updates for Kandaka\n"
         "  winget search|install|list|upgrade|uninstall  the Windows Package Manager\n"
         "  sudo <command>      run a program as administrator (UAC asks first)\n"
         "  mem  uptime  date  time  ver  whoami  sysinfo  dmesg\n"
@@ -271,12 +272,13 @@ static void cmd_help(Term *t)
         "  hwcheck             test the laptop drivers on modelled devices (codec, DSP, touchpad)\n"
         "  hwcheck mic [sleep] a modelled audio DSP as a live microphone array (then a sleep)\n"
         "  vol  sync           where drive C: is saved; save it now\n"
-        "  install [disk] [/fat]  install NovaOS on a disk (no disk: list them)\n"
-        "  update [install]    check for a newer NovaOS (and install it)\n"
+        "  install [disk] [/fat]  install Kandaka on a disk (no disk: list them)\n"
+        "  update [install]    check for a newer Kandaka (and install it)\n"
         "  update channel [url]  where updates come from\n"
         "  systemreset /keep   reset this PC: remove apps and settings, keep your files (restarts)\n"
-        "  watchdog [test]     the hardware watchdog NovaOS uses (test: let it reset the PC)\n"
+        "  watchdog [test]     the hardware watchdog Kandaka uses (test: let it reset the PC)\n"
         "  ipconfig [/all]     show the network configuration (/release6, /renew6: the DHCPv6 lease)\n"
+        "  wifi [status|scan|connect <ssid> [key]]  the built-in Intel AC 9560 Wi-Fi (native driver)\n"
         "  netsh interface ipv4 set address|dnsservers ...  set the address or DNS by hand (or dhcp)\n"
         "  netsh wlan show interfaces | networks [mode=bssid]  the Wi-Fi adapters, the networks in range\n"
         "  netsh wlan connect name=SSID [key=PASSPHRASE] [user=NAME] | disconnect  join a Wi-Fi network (user=: WPA2/WPA3-Enterprise,\n"
@@ -322,7 +324,7 @@ static void cmd_dir(Term *t, const char *arg)
     RamfsPath(d, path, sizeof(path));
     RamNode *root = d;
     while (root->parent) root = root->parent;
-    const char *label = "NovaOS";
+    const char *label = "Kandaka";
     if (root != RamfsRoot()) RamfsDriveInfo(root, &label, NULL, NULL);
     char letter = root == RamfsRoot() ? 'C' : RamfsDriveLetter(root);
     if (label && *label) tprintf(t, " Volume in drive %c is %s", letter, label);
@@ -389,12 +391,12 @@ static void cmd_crashes(Term *t, const char *arg)
         cmd_type(t, path);
         return;
     }
-    RamNode *d = RamfsResolve(NULL, "\\NovaOS\\Crashes");
+    RamNode *d = RamfsResolve(NULL, "\\Kandaka\\Crashes");
     int n = 0;
     for (RamNode *f = d && d->dir ? d->child : NULL; f; f = f->next)
         if (!f->dir) n++;
     if (!n) { tprint(t, "There are no crash reports."); return; }
-    tprintf(t, "%d crash report%s in C:\\NovaOS\\Crashes:", n, n == 1 ? "" : "s");
+    tprintf(t, "%d crash report%s in C:\\Kandaka\\Crashes:", n, n == 1 ? "" : "s");
     for (RamNode *f = d->child; f; f = f->next)
         if (!f->dir) tprintf(t, "  %s  (%u bytes)", f->name, f->size);
     tprint(t, "'crashes last' shows the newest; attach the file to an issue when reporting a bug.");
@@ -558,8 +560,8 @@ static void cmd_sysinfo(Term *t)
     char b[8][96];
     ksnprintf(b[0], 96, "dean@nova-pc");
     ksnprintf(b[1], 96, "------------");
-    ksnprintf(b[2], 96, "OS:      NovaOS %s x86_64", NovaVersion());
-    ksnprintf(b[3], 96, "Kernel:  Nova (NT-compatible), SMP %s, %u CPU%s",
+    ksnprintf(b[2], 96, "OS:      Kandaka %s x86_64", NovaVersion());
+    ksnprintf(b[3], 96, "Kernel:  Kandaka (NT-compatible), SMP %s, %u CPU%s",
               g_cpu_count > 1 ? "on" : "off", (unsigned)g_cpu_count, g_cpu_count == 1 ? "" : "s");
     ksnprintf(b[4], 96, "Uptime:  %s", up);
     ksnprintf(b[5], 96, "Display: %dx%d @ %d%%", GdiScreenW() * s, GdiScreenH() * s, s * 100);
@@ -795,6 +797,12 @@ static void cmd_ipconfig(Term *t, const char *a1)
     if (!st.present) return;
     tprintf(t, "   Physical Address. . : %02x-%02x-%02x-%02x-%02x-%02x",
             st.mac[0], st.mac[1], st.mac[2], st.mac[3], st.mac[4], st.mac[5]);
+    {   /* a tethered phone's adapter reports how far its driver got */
+        char rs[128];
+        if (UsbRndisStateLine(rs, sizeof(rs), st.adapter,
+                              st.configured ? "bound" : st.link ? "discovering" : "down"))
+            tprintf(t, "   RNDIS state . . . . : %s", rs);
+    }
     if (!st.link) { tprint(t, "   Media State . . . . : Media disconnected"); return; }
     for (int i = 0; i < st.ip6_count; i++) {                 /* (as Windows: IPv6 first) */
         NetIp x = { .v6 = true };
@@ -1014,6 +1022,34 @@ static int wlan_adapter(const char *v)
  * MS-CHAPv2: the server's certificate must be from a trusted root), or
  * without key= it signs in with that user's certificate from the personal
  * store (EAP-TLS; certutil -importpfx), the newest one without user= */
+/* wifi [status | scan | connect <ssid> [key]]: the native Intel AC 9560
+ * driver (drivers/iwlwifi.c).  Scan/connect report the bring-up stage
+ * honestly until the post-ALIVE 802.11 layer lands. */
+static void cmd_wifi(Term *t, int argc, char **argv)
+{
+    if (argc < 2 || is(argv[1], "status")) {
+        char buf[192];
+        IwlWifiStatus(buf, sizeof(buf));
+        tprint(t, buf);
+        return;
+    }
+    if (is(argv[1], "scan")) {
+        if (!IwlWifiScan())
+            tprint(t, "Wi-Fi scan is not available yet: the native 9560 "
+                      "driver has not completed its 802.11 layer (see "
+                      "'wifi status' and the boot log).");
+        return;
+    }
+    if (is(argv[1], "connect") && argc >= 3) {
+        if (!IwlWifiConnect(argv[2], argc >= 4 ? argv[3] : NULL))
+            tprint(t, "Wi-Fi connect is not available yet: association "
+                      "and WPA2 are not implemented in the native 9560 "
+                      "driver (see 'wifi status').");
+        return;
+    }
+    terr(t, "Usage: wifi [status | scan | connect <ssid> [key]]");
+}
+
 static void cmd_netsh_wlan_connect(Term *t, int argc, char **argv, bool connect)
 {
     static const char usage[] = "Usage: netsh wlan connect [name=]SSID [key=PASSPHRASE] [user=NAME] [interface=Wi-Fi]\n"
@@ -1067,7 +1103,7 @@ static void wlan_connect_done(Term *t, int adapter, bool connect, const char *ss
                                     "trust its CA with certutil -addstore root FILE.", ssid); break;
     case WLAN_KEY_FORMAT:   tprint(t, "A WPA2 passphrase is 8 to 63 characters, or 64 hexadecimal digits; a WPA3 "
                                    "password 8 to 63 characters."); break;
-    case WLAN_UNSUPPORTED:  tprintf(t, "The network \"%s\" uses security NovaOS does not support yet (WPA2- and "
+    case WLAN_UNSUPPORTED:  tprintf(t, "The network \"%s\" uses security Kandaka does not support yet (WPA2- and "
                                     "WPA3-Personal and WPA2- and WPA3-Enterprise with CCMP connect; WPA, WEP and "
                                     "WPA3-Enterprise 192-bit do not).", ssid); break;
     case WLAN_NOT_CONNECTED: tprintf(t, "The interface \"%s\" is not connected.", name); break;
@@ -1240,33 +1276,33 @@ static void cmd_install(Term *t, int argc, char **argv)
     if (argc < 2) {
         for (int i = 0; i < n; i++) {
             tprintf(t, "  %s  %u MiB  %s  %s%s%s", d[i].dev->name, (unsigned)(d[i].bytes >> 20), d[i].dev->model,
-                    d[i].contents, d[i].boot ? "  (NovaOS is running from it)" : "",
+                    d[i].contents, d[i].boot ? "  (Kandaka is running from it)" : "",
                     d[i].too_small ? "  (too small)" : "");
             for (int k = 0; k < d[i].nparts; k++)
                 tprintf(t, "      %s: %u MiB at %u MiB", d[i].parts[k].name, (unsigned)(d[i].parts[k].sectors >> 11),
                         (unsigned)(d[i].parts[k].lba >> 11));
             if (d[i].can_beside)
-                tprintf(t, "      NovaOS can go beside %s in %u MiB of free space (install %s /beside)",
+                tprintf(t, "      Kandaka can go beside %s in %u MiB of free space (install %s /beside)",
                         d[i].windows ? "Windows" : "what is there", (unsigned)(d[i].free_sectors >> 11), d[i].dev->name);
             if (d[i].can_shrink)
-                tprintf(t, "      NovaOS can go beside %s by shrinking its volume from %u MiB to %u MiB (%u MiB used) "
+                tprintf(t, "      Kandaka can go beside %s by shrinking its volume from %u MiB to %u MiB (%u MiB used) "
                         "(install %s /shrink)", d[i].windows ? "Windows" : "what is there",
                         (unsigned)(d[i].shrink_from >> 11), (unsigned)(d[i].shrink_to >> 11),
                         (unsigned)(d[i].shrink_used >> 20), d[i].dev->name);
             else if (d[i].shrink_why[0] && !d[i].can_beside)
                 tprintf(t, "      %s", d[i].shrink_why);
             if (d[i].can_reinstall)
-                tprintf(t, "      NovaOS can be reinstalled there, keeping drive C: and your files (install %s /reinstall)",
+                tprintf(t, "      Kandaka can be reinstalled there, keeping drive C: and your files (install %s /reinstall)",
                         d[i].dev->name);
             else if (d[i].nova && d[i].fat_c)
-                tprint(t, "      Drive C: there is FAT32 (an older NovaOS): it cannot be kept, as drive C: is NTFS now");
+                tprint(t, "      Drive C: there is FAT32 (an older Kandaka): it cannot be kept, as drive C: is NTFS now");
         }
         if (!n) tprint(t, "There are no disks to install on.");
         if (NvmeBehindVmd())
             tprint(t, "Intel VMD (RST) hides the NVMe disks: turn it off in the firmware setup.");
         tprint(t, "Usage: install <disk> [/beside | /shrink | /reinstall]   (drive C: is a new NTFS volume;");
         tprint(t, "       /beside keeps what is on the disk and uses its free space, /shrink first shrinks Windows'");
-        tprint(t, "       volume to make that space, /reinstall replaces NovaOS keeping drive C:; else the disk is erased)");
+        tprint(t, "       volume to make that space, /reinstall replaces Kandaka keeping drive C:; else the disk is erased)");
         kfree(d);
         return;
     }
@@ -1281,18 +1317,18 @@ static void cmd_install(Term *t, int argc, char **argv)
     }
     bool beside = how == SETUP_BESIDE || how == SETUP_SHRINK;
     for (int i = 0; i < n && !pick; i++) if (is(argv[1], d[i].dev->name)) pick = &d[i];
-    const char *why = !pick ? NULL : pick->boot ? "NovaOS is running from that disk."
-                    : pick->too_small ? "That disk is too small for NovaOS."
-                    : beside && !pick->gpt ? "That disk has no GPT: NovaOS goes beside other systems on GPT disks only."
-                    : beside && pick->nova ? "NovaOS is already installed on that disk."
+    const char *why = !pick ? NULL : pick->boot ? "Kandaka is running from that disk."
+                    : pick->too_small ? "That disk is too small for Kandaka."
+                    : beside && !pick->gpt ? "That disk has no GPT: Kandaka goes beside other systems on GPT disks only."
+                    : beside && pick->nova ? "Kandaka is already installed on that disk."
                     : beside && pick->holds_c ? "Drive C: is kept on that disk now."
-                    : how == SETUP_BESIDE && !pick->can_beside ? "That disk has too little free space for NovaOS (see 'install')."
+                    : how == SETUP_BESIDE && !pick->can_beside ? "That disk has too little free space for Kandaka (see 'install')."
                     : how == SETUP_SHRINK && !pick->can_shrink ? (pick->shrink_why[0] ? pick->shrink_why
                                                                   : "No volume on that disk can be shrunk to make room (see 'install').")
                     : fat ? "Drive C: is NTFS now: Setup no longer formats it FAT32 (leave out /fat)."
                     : how == SETUP_REINSTALL && pick->nova && pick->fat_c
-                          ? "Drive C: on that disk is FAT32 (an older NovaOS) and cannot be kept: copy your files off, then erase it."
-                    : how == SETUP_REINSTALL && !pick->can_reinstall ? "NovaOS is not installed on that disk."
+                          ? "Drive C: on that disk is FAT32 (an older Kandaka) and cannot be kept: copy your files off, then erase it."
+                    : how == SETUP_REINSTALL && !pick->can_reinstall ? "Kandaka is not installed on that disk."
                     : NULL;
     if (!pick) tprintf(t, "There is no disk named %s. Type 'install' to list them.", argv[1]);
     else if (why) terr(t, why);
@@ -1304,10 +1340,10 @@ static void cmd_install(Term *t, int argc, char **argv)
         Job *j = &t->job;
         memset(j, 0, sizeof(*j));
         j->kind = JOB_SETUP;
-        tprintf(t, how == SETUP_REINSTALL ? "Reinstalling NovaOS on %s (drive C: and your files are kept)..."
-                 : how == SETUP_SHRINK ? "Installing NovaOS beside the other systems on %s, shrinking Windows' volume to make room..."
-                 : beside ? "Installing NovaOS beside the other systems on %s (their partitions are kept)..."
-                 : "Installing NovaOS on %s (everything on it is erased)...", pick->dev->name);
+        tprintf(t, how == SETUP_REINSTALL ? "Reinstalling Kandaka on %s (drive C: and your files are kept)..."
+                 : how == SETUP_SHRINK ? "Installing Kandaka beside the other systems on %s, shrinking Windows' volume to make room..."
+                 : beside ? "Installing Kandaka beside the other systems on %s (their partitions are kept)..."
+                 : "Installing Kandaka on %s (everything on it is erased)...", pick->dev->name);
     }
     kfree(d);
 }
@@ -1323,7 +1359,7 @@ static void cmd_systemreset(Term *t, int argc, char **argv)
         return;
     }
     if (!ResetRequest()) {
-        terr(t, "Drive C: is not kept on a disk (NovaOS runs live): there is nothing to reset.");
+        terr(t, "Drive C: is not kept on a disk (Kandaka runs live): there is nothing to reset.");
         return;
     }
     tprint(t, "Restarting to reset this PC. Your files and accounts stay.");
@@ -1337,12 +1373,12 @@ static void cmd_watchdog(Term *t, int argc, char **argv)
     char d[128];
     WatchdogDescribe(d, sizeof(d));
     if (argc < 2) {
-        tprintf(t, d[0] ? "Hardware watchdog: %s" : "No hardware watchdog NovaOS can use on this PC.", d);
+        tprintf(t, d[0] ? "Hardware watchdog: %s" : "No hardware watchdog Kandaka can use on this PC.", d);
         return;
     }
     if (!is(argv[1], "test")) { terr(t, "Usage: watchdog [test]"); return; }
     UmSaveAll();                                /* (the reset loses nothing) */
-    if (!WatchdogStart(5)) { terr(t, "No hardware watchdog NovaOS can use on this PC."); return; }
+    if (!WatchdogStart(5)) { terr(t, "No hardware watchdog Kandaka can use on this PC."); return; }
     tprintf(t, "%s is running and is not reloaded: the PC resets in a few seconds.", d);
 }
 
@@ -1364,7 +1400,7 @@ static void cmd_update(Term *t, int argc, char **argv)
     UpdateStatus st;
     UpdateGetStatus(&st);
     if (st.state == UPDATE_READY) {
-        tprintf(t, "NovaOS %s is ready: restart to finish the update (shutdown /r).", st.version);
+        tprintf(t, "Kandaka %s is ready: restart to finish the update (shutdown /r).", st.version);
         return;
     }
     bool inst = is(sub, "install");
@@ -1374,7 +1410,7 @@ static void cmd_update(Term *t, int argc, char **argv)
         return;
     }
     UpdateGetChannel(ch, sizeof(ch));
-    tprintf(t, "This is NovaOS %s. Checking %s ...", NovaVersion(), ch);
+    tprintf(t, "This is Kandaka %s. Checking %s ...", NovaVersion(), ch);
     Job *j = &t->job;
     memset(j, 0, sizeof(*j));
     j->kind = JOB_UPDATE;
@@ -1612,7 +1648,7 @@ static void fetch_done(Term *t)
     UINT32 blen;
     static char loc[NET_URL_MAX];      /* (the window thread's) a signed download's redirect is long */
     int status = NetHttpParse(j->op, &body, &blen, loc, sizeof(loc));
-    if (!status) { terr(t, "The server sent a response NovaOS could not read."); fetch_next(t); return; }
+    if (!status) { terr(t, "The server sent a response Kandaka could not read."); fetch_next(t); return; }
 
     /* status line */
     char line[96];
@@ -1764,15 +1800,15 @@ static bool term_tick_files(WND *w)
         char sz[24];
         switch (st.state) {
         case UPDATE_CURRENT:
-            tprintf(t, "NovaOS %s is up to date.", NovaVersion());
+            tprintf(t, "Kandaka %s is up to date.", NovaVersion());
             break;
         case UPDATE_AVAILABLE:
             AppFormatSize(st.size, sz, sizeof(sz));
-            tprintf(t, "NovaOS %s is available (%s)%s%s", st.version, sz, st.notes[0] ? ": " : ".", st.notes);
+            tprintf(t, "Kandaka %s is available (%s)%s%s", st.version, sz, st.notes[0] ? ": " : ".", st.notes);
             tprint(t, "Type 'update install' to install it.");
             break;
         case UPDATE_READY:
-            tprintf(t, "NovaOS %s is ready: restart to finish the update (shutdown /r).", st.version);
+            tprintf(t, "Kandaka %s is ready: restart to finish the update (shutdown /r).", st.version);
             break;
         default:
             terr(t, st.error[0] ? st.error : "The update failed.");
@@ -1791,7 +1827,7 @@ static bool term_tick_files(WND *w)
             return true;
         }
         if (st.state == SETUP_DONE)
-            tprint(t, "NovaOS is installed. Restart without the USB stick or disc to start it from the disk.");
+            tprint(t, "Kandaka is installed. Restart without the USB stick or disc to start it from the disk.");
         else
             terr(t, st.error[0] ? st.error : "The installation failed.");
         job_end(t);
@@ -2435,7 +2471,7 @@ static void run_cmd_line(Term *t, char *cmdline, const char *original)
         UmSaveAll();
         tprint(t, PersistActive() ? "Drive C: and the registry are saved." : "There is no disk to save to.");
     }
-    else if (is(c, "ver"))                      tprintf(t, "NovaOS [Version %s]", NovaVersion());
+    else if (is(c, "ver"))                      tprintf(t, "Kandaka [Version %s]", NovaVersion());
     else if (is(c, "whoami"))                   cmd_whoami(t);
     else if (is(c, "sysinfo") || is(c, "neofetch")) cmd_sysinfo(t);
     else if (is(c, "dmesg"))                    cmd_dmesg(t);
@@ -2456,6 +2492,7 @@ static void run_cmd_line(Term *t, char *cmdline, const char *original)
         }
     }
     else if (is(c, "ipconfig") || is(c, "ifconfig")) cmd_ipconfig(t, a1);
+    else if (is(c, "wifi"))                      cmd_wifi(t, argc, argv);
     else if (is(c, "netsh"))                    cmd_netsh(t, argc, argv);
     else if (is(c, "ping"))                     cmd_ping(t, argc, argv);
     else if (is(c, "nslookup"))                 cmd_nslookup(t, a1);
@@ -3000,7 +3037,7 @@ static Term *term_new_ex(RamNode *cwd, bool banner)
     w->tick_lock_free = true;
     if (!banner) return t;
     char ver[64];
-    ksnprintf(ver, sizeof(ver), "NovaOS Terminal [Version %s]", NovaVersion());
+    ksnprintf(ver, sizeof(ver), "Kandaka Terminal [Version %s]", NovaVersion());
     tprint_ex(t, K_DIM, 0, ver);
     tprint_ex(t, K_DIM, 0, "Type 'help' to see what you can do.");
     tprint(t, "");

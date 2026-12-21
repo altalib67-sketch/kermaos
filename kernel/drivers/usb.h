@@ -123,6 +123,12 @@ int  UsbBulk(UsbPipe *p, void *buf, UINT32 len, UINT32 timeout_ms, bool *stalled
  * again.  A pipe marked patient (usb_hc.h) sleeps between polls. */
 #define USB_TIMED_OUT (-2)
 int  UsbBulkPoll(UsbPipe *p, void *buf, UINT32 len, UINT32 timeout_ms, bool *stalled);
+/* Mark a pipe patient (its bulk waits sleep between polls instead of
+ * spinning with the kernel lock held — for pipes a thread waits on for
+ * data that arrives whenever it arrives), and optionally keep: a timed
+ * out IN transfer stays queued and completes on the next UsbBulkPoll of
+ * the same length. */
+void UsbPipeSetPatient(UsbPipe *p, bool patient, bool keep);
 /* SET_INTERFACE: switch interface @iface to alternate setting @alt.  The
  * pipes of its old setting close (stop their streams first; don't use
  * them again) and those of the new one can be opened. */
@@ -156,6 +162,11 @@ void UsbBind(UsbDev *d, void *inst, void (*gone)(void *inst));
 /* A hub's port changed: have the usb thread call @fn(@hub_inst) soon.
  * Safe from an interrupt IN callback. */
 void UsbHubSignal(void *hub_inst);
+/* Record a USB phase marker: logged, and written to C:\usbphase.txt
+ * (flushed to the C: volume) so that if the machine ever wedges on a
+ * USB path, the last phase reached survives the power cycle and can
+ * be read after the reboot.  Cheap and safe from any USB thread. */
+void UsbPhaseNote(const char *phase, const char *detail);
 /* Enumerate the device on port @port of hub @hub (reset and enabled by the
  * hub driver, at @speed).  Returns the new device, or NULL. */
 UsbDev *UsbAttachChild(UsbDev *hub, UINT8 port, UINT8 speed);
@@ -175,5 +186,7 @@ void  UsbHidSyncLeds(void);                            /* usb thread: lock-key L
  * QEMU has no device for; says a line per check, returns how many failed */
 int   UsbHidSelfCheck(void (*say)(void *ctx, const char *line), void *ctx);
 void *UsbMscProbe(UsbDev *d, const UsbIface *f);      /* usbmsc.c */
+void *UsbRndisProbe(UsbDev *d, const UsbIface *f);    /* usbrndis.c: RNDIS network (tethered phones) */
+bool  UsbRndisStateLine(char *buf, UINT32 cap, const char *adapter, const char *dhcp); /* usbrndis.c: ipconfig's RNDIS state line */
 void *UsbAudioProbe(UsbDev *d, const UsbIface *f);    /* usbaudio.c */
 void *UsbXpadProbe(UsbDev *d, const UsbIface *f);     /* xpad.c: Xbox 360 and Xbox One controllers */

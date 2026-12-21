@@ -40,7 +40,7 @@ SECUR32 BOOLEAN WINAPI GetUserNameExW(int fmt, LPWSTR out, PULONG n)
     if (!GetUserNameW(me, &k)) return FALSE;
     WCHAR full[160];
     int o = 0;
-    if (fmt == 2) { const WCHAR *d = L"NOVAOS\\"; while (*d) full[o++] = *d++; }
+    if (fmt == 2) { const WCHAR *d = L"KANDAKA\\"; while (*d) full[o++] = *d++; }
     for (DWORD i = 0; me[i]; i++) full[o++] = me[i];
     full[o] = 0;
     if (*n <= (ULONG)o) { *n = (ULONG)o + 1; SetLastError(ERROR_MORE_DATA); return FALSE; }

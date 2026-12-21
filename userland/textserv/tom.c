@@ -1343,7 +1343,7 @@ static HRESULT STDMETHODCALLTYPE d_generator(ITextDocument2 *me, BSTR *out)
 {
     (void)me;
     if (!out) return E_INVALIDARG;
-    *out = SysAllocString(L"NovaOS Rich Edit");
+    *out = SysAllocString(L"Kandaka Rich Edit");
     return *out ? S_OK : E_OUTOFMEMORY;
 }
 

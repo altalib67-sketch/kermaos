@@ -231,7 +231,7 @@ static void free_unpacked(void)
 }
 
 /* Which system files drive C: on its disk has (UmInit) */
-#define SYSTEM_STAMP_NAME "NovaOS-system-files.txt"
+#define SYSTEM_STAMP_NAME "Kandaka-system-files.txt"
 #define SYSTEM_STAMP      "\\Windows\\" SYSTEM_STAMP_NAME
 
 void UmInit(void)
@@ -251,7 +251,7 @@ void UmInit(void)
      * file there tells */
     int installed = 0;
     char stamp[160];
-    int slen = ksnprintf(stamp, sizeof(stamp), "NovaOS system files\r\nuserland %s\r\nboot files %016llx\r\n",
+    int slen = ksnprintf(stamp, sizeof(stamp), "Kandaka system files\r\nuserland %s\r\nboot files %016llx\r\n",
                          g_userland_digest, (unsigned long long)BootFilesDigest());
     bool on_disk = PersistDirect(), current = false;
     if (on_disk) {

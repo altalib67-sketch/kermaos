@@ -1566,7 +1566,7 @@ static void sae_service(WdiHost *w)
                 sae_fail(w, f.status ? WDI_SAE_STATUS_COMMIT_MESSAGE_FAILURE_FROM_PEER :
                                        WDI_SAE_STATUS_COMMIT_MESSAGE_UNSUPPORTED_FINITE_GROUP,
                          f.status == SAE_STATUS_GROUP_REFUSED || f.group != SAE_GROUP ?
-                         "the access point does not take SAE group 19 (P-256), the only one NovaOS has" :
+                         "the access point does not take SAE group 19 (P-256), the only one Kandaka has" :
                          "the access point refused the commit");
             } else if (!SaeProcessCommit(&w->sae, f.scalar, f.element)) {
                 sae_fail(w, WDI_SAE_STATUS_COMMIT_MESSAGE_REFLECTION_ATTACK_DETECTED, w->sae.why);

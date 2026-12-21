@@ -14,12 +14,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "NovaOS"
+            VALUE "CompanyName", "Kandaka"
             VALUE "FileDescription", "Windows NT BASE API Client DLL"
             VALUE "FileVersion", "10.0.18362.1"
             VALUE "InternalName", "kernelbase.dll"
             VALUE "OriginalFilename", "kernelbase.dll"
-            VALUE "ProductName", "NovaOS"
+            VALUE "ProductName", "Kandaka"
             VALUE "ProductVersion", "10.0.18362.1"
         END
     END

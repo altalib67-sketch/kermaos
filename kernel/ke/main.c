@@ -81,6 +81,7 @@
 #include "../hal/firmware.h"
 #include "../hal/efi.h"
 #include "../drivers/usb.h"
+#include "../drivers/iwlwifi.h"
 #include "../drivers/i2chid.h"
 #include "../drivers/vmbus.h"
 #include "../hal/acpi.h"
@@ -106,12 +107,12 @@ static void print_banner(void)
 {
     fb_set_colors(FB_YELLOW, FB_BOOT_BG);
     kprintf("\n");
-    kprintf("  ███╗   ██╗ ██████╗ ██╗   ██╗ █████╗  ██████╗ ███████╗\n");
-    kprintf("  ████╗  ██║██╔═══██╗██║   ██║██╔══██╗██╔═══██╗██╔════╝\n");
-    kprintf("  ██╔██╗ ██║██║   ██║██║   ██║███████║██║   ██║███████╗\n");
-    kprintf("  ██║╚██╗██║██║   ██║╚██╗ ██╔╝██╔══██║██║   ██║╚════██║\n");
-    kprintf("  ██║ ╚████║╚██████╔╝ ╚████╔╝ ██║  ██║╚██████╔╝███████║\n");
-    kprintf("  ╚═╝  ╚═══╝ ╚═════╝   ╚═══╝  ╚═╝  ╚═╝ ╚═════╝ ╚══════╝\n");
+    kprintf("  ██╗  ██╗  █████╗  ███╗   ██╗ ██████╗   █████╗  ██╗  ██╗  █████╗ \n");
+    kprintf("  ██║ ██╔╝ ██╔══██╗ ████╗  ██║ ██╔══██╗ ██╔══██╗ ██║ ██╔╝ ██╔══██╗\n");
+    kprintf("  █████╔╝  ███████║ ██╔██╗ ██║ ██║  ██║ ███████║ █████╔╝  ███████║\n");
+    kprintf("  ██╔═██╗  ██╔══██║ ██║╚██╗██║ ██║  ██║ ██╔══██║ ██╔═██╗  ██╔══██║\n");
+    kprintf("  ██║  ██╗ ██║  ██║ ██║ ╚████║ ██████╔╝ ██║  ██║ ██║  ██╗ ██║  ██║\n");
+    kprintf("  ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚═╝  ╚═══╝ ╚═════╝  ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚═╝  ╚═╝\n");
     kprintf("\n");
     fb_set_colors(FB_BOOT_FG, FB_BOOT_BG);
     kprintf("  Windows-compatible OS kernel  [version %s]\n", NovaVersion());
@@ -218,18 +219,18 @@ void __attribute__((noreturn)) KiSystemStartup(const BootInfo *info_phys)
      * STEP 1: Serial port
      * ------------------------------------------------------------------ */
     serial_init(SERIAL_COM1_BASE);
-    early_printf("\r\n[NovaOS] Serial console active\r\n");
-    early_printf("[NovaOS] Kernel entry at %p\r\n", (void *)KiSystemStartup);
+    early_printf("\r\n[Kandaka] Serial console active\r\n");
+    early_printf("[Kandaka] Kernel entry at %p\r\n", (void *)KiSystemStartup);
 
     const BootInfo *info = (const BootInfo *)(PHYSMAP_BASE + (uintptr_t)info_phys);
 
     if (info->magic != BOOT_MAGIC) {
-        early_printf("[NovaOS] FATAL: Bad boot magic 0x%016llx\r\n",
+        early_printf("[Kandaka] FATAL: Bad boot magic 0x%016llx\r\n",
                      (unsigned long long)info->magic);
         for (;;) { cli(); hlt(); }
     }
 
-    early_printf("[NovaOS] Boot protocol v%u\r\n", info->version);
+    early_printf("[Kandaka] Boot protocol v%u\r\n", info->version);
 
     /* ------------------------------------------------------------------
      * STEP 2: Framebuffer
@@ -238,6 +239,15 @@ void __attribute__((noreturn)) KiSystemStartup(const BootInfo *info_phys)
     static BootFramebuffer boot_fb;       /* for the display driver, after the boot data is reused */
     boot_fb = info->framebuffer;
     print_banner();
+
+    /* Quiet boot (v2): from here on the log goes to the serial port and
+     * the in-memory boot log (written to \EFI\KANDAKA\bootlog.txt on the
+     * installation stick) only.  Rendering every line on the framebuffer
+     * console cost ~23 minutes of the v1 boot on the Acer; the banner
+     * above is the last thing the boot prints on screen.  A panic or a
+     * failed assertion re-enables framebuffer output (printf.h), and the
+     * desktop turns it off for good once it owns the screen. */
+    kprintf_set_fb_enabled(false);
 
     /* ------------------------------------------------------------------
      * STEP 3-5: Memory (PMM, Paging, VMM)
@@ -425,6 +435,7 @@ void __attribute__((noreturn)) KiSystemStartup(const BootInfo *info_phys)
     UpdateBootProgress("the disks");
     if (!NetInitialize())
         kprintf("[NET] No network (no supported adapter)\n");
+    IwlWifiInit();                        /* Intel AC 9560 Wi-Fi: staged bring-up (absent on most machines) */
     AudioInit();                          /* HD Audio and the system mixer */
     UpdateBootProgress("the network and sound");
 
@@ -460,13 +471,13 @@ void __attribute__((noreturn)) KiSystemStartup(const BootInfo *info_phys)
             sched_create_pinned_thread("desktop", DesktopRun, NULL, PRIO_DESKTOP,   /* (above any program thread, boosted or not; */
                                        THREAD_STACK_SIZE);                       /* it polls on the tick: CPU 0) */
         else
-            kprintf("[NovaOS] This kernel is stamped with the test fault \"stall\": its desktop never starts\n");
+            kprintf("[Kandaka] This kernel is stamped with the test fault \"stall\": its desktop never starts\n");
         kprintf_set_fb_enabled(false);    /* WM owns the screen; logs → serial */
-        kprintf("[NovaOS] Desktop event loop started (%dx%d)\n",
+        kprintf("[Kandaka] Desktop event loop started (%dx%d)\n",
                 GdiScreenW(), GdiScreenH());
         UpdateBootProgress("the desktop's start");
     } else {
-        kprintf("[NovaOS] No framebuffer present; running headless\n");
+        kprintf("[Kandaka] No framebuffer present; running headless\n");
         UpdateBootGood();                 /* (no desktop to wait for) */
     }
 
@@ -478,17 +489,17 @@ void __attribute__((noreturn)) KiSystemStartup(const BootInfo *info_phys)
     if (!strcmp(NovaTestFault(), "panic"))
         KPANIC("This kernel is stamped with the test fault \"panic\" (tools/mkupdate.py --fail-boot): it stops before reaching the desktop");
     if (!strcmp(NovaTestFault(), "hang")) {
-        kprintf("[NovaOS] This kernel is stamped with the test fault \"hang\": it hangs with interrupts off\n");
+        kprintf("[Kandaka] This kernel is stamped with the test fault \"hang\": it hangs with interrupts off\n");
         for (;;) __asm__ volatile ("cli; hlt");
     }
 
-    kprintf("\n[NovaOS] Phase 7 initialized. Enabling interrupts...\n");
+    kprintf("\n[Kandaka] Phase 7 initialized. Enabling interrupts...\n");
     sti();
 
     UpdateBootDone();                     /* finish (or undo) the update this start tried */
     RecoveryBootDone();                   /* startup repair, when it was chosen */
     ResetBootDone();                      /* the restart after Reset this PC */
-    kprintf("[NovaOS] Entering kernel main loop\n");
+    kprintf("[Kandaka] Entering kernel main loop\n");
 
     bkl_release();                        /* the idle loop needs no lock */
     for (;;) {                            /* CPU 0's idle thread: runs when nothing else is ready */

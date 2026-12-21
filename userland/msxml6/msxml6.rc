@@ -10,12 +10,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "NovaOS"
+            VALUE "CompanyName", "Kandaka"
             VALUE "FileDescription", "MSXML 6.0 SP3"
             VALUE "FileVersion", "6.30.18362.1"
             VALUE "InternalName", "MSXML6"
             VALUE "OriginalFilename", "MSXML6.DLL"
-            VALUE "ProductName", "NovaOS"
+            VALUE "ProductName", "Kandaka"
             VALUE "ProductVersion", "6.30.18362.1"
         END
     END

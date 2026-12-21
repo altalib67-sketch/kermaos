@@ -567,7 +567,7 @@ static ULONG STDMETHODCALLTYPE di_release(DecInfo *i)
 static HRESULT STDMETHODCALLTYPE di_type(DecInfo *i, WICComponentType *t) { (void)i; if (!t) return E_INVALIDARG; *t = WICDecoder; return S_OK; }
 static HRESULT STDMETHODCALLTYPE di_clsid(DecInfo *i, CLSID *c) { if (!c) return E_INVALIDARG; *c = *i->c->clsid; return S_OK; }
 static HRESULT STDMETHODCALLTYPE di_signing(DecInfo *i, DWORD *s) { (void)i; if (!s) return E_INVALIDARG; *s = WICComponentSigned; return S_OK; }
-static HRESULT STDMETHODCALLTYPE di_author(DecInfo *i, UINT n, WCHAR *b, UINT *a) { (void)i; return string_out(L"NovaOS", n, b, a); }
+static HRESULT STDMETHODCALLTYPE di_author(DecInfo *i, UINT n, WCHAR *b, UINT *a) { (void)i; return string_out(L"Kandaka", n, b, a); }
 static HRESULT STDMETHODCALLTYPE di_vendor(DecInfo *i, GUID *g) { (void)i; if (!g) return E_INVALIDARG; *g = GUID_VendorMicrosoft; return S_OK; }
 static HRESULT STDMETHODCALLTYPE di_version(DecInfo *i, UINT n, WCHAR *b, UINT *a) { (void)i; return string_out(L"1.0.0.0", n, b, a); }
 static HRESULT STDMETHODCALLTYPE di_name(DecInfo *i, UINT n, WCHAR *b, UINT *a) { return string_out(i->c->name, n, b, a); }

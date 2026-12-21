@@ -868,16 +868,16 @@ static bool upd_line(const UpdateStatus *u, char *line, int cap)
         AppFormatSize(u->size, b, sizeof(b));
         ksnprintf(line, (size_t)cap, "%s  -  %s of %s", u->step, a, b);
     } else if (u->busy) {
-        ksnprintf(line, (size_t)cap, "Checking for a newer NovaOS...");
+        ksnprintf(line, (size_t)cap, "Checking for a newer Kandaka...");
     } else switch (u->state) {
-    case UPDATE_CURRENT:   ksnprintf(line, (size_t)cap, "NovaOS %s is up to date.", NovaVersion()); break;
+    case UPDATE_CURRENT:   ksnprintf(line, (size_t)cap, "Kandaka %s is up to date.", NovaVersion()); break;
     case UPDATE_AVAILABLE:
         AppFormatSize(u->size, a, sizeof(a));
-        ksnprintf(line, (size_t)cap, "NovaOS %s is available (%s)%s%s", u->version, a, u->notes[0] ? ": " : ".", u->notes);
+        ksnprintf(line, (size_t)cap, "Kandaka %s is available (%s)%s%s", u->version, a, u->notes[0] ? ": " : ".", u->notes);
         break;
-    case UPDATE_READY:     ksnprintf(line, (size_t)cap, "NovaOS %s is ready: restart to finish the update.", u->version); break;
+    case UPDATE_READY:     ksnprintf(line, (size_t)cap, "Kandaka %s is ready: restart to finish the update.", u->version); break;
     case UPDATE_FAILED:    ksnprintf(line, (size_t)cap, "%s", u->error); return true;
-    default:               ksnprintf(line, (size_t)cap, "Check whether a newer NovaOS is out."); break;
+    default:               ksnprintf(line, (size_t)cap, "Check whether a newer Kandaka is out."); break;
     }
     return false;
 }
@@ -893,14 +893,14 @@ static void paint_updates(Store *s, GdiRect lr)
     GdiTextCenter(card.x + 14, card.y + 14 + (TILE - GDI_FONT_H) / 2, TILE, "N", GDI_WHITE);
     int tx = card.x + 14 + TILE + 16;
     char line[256];
-    GdiTextBold(tx, card.y + 12, "NovaOS", UI_TEXT);
-    ksnprintf(line, sizeof(line), "This PC has NovaOS %s", NovaVersion());
-    GdiTextT(tx + GdiTextBoldW("NovaOS") + 10, card.y + 12, line, UI_TEXT3);
+    GdiTextBold(tx, card.y + 12, "Kandaka", UI_TEXT);
+    ksnprintf(line, sizeof(line), "This PC has Kandaka %s", NovaVersion());
+    GdiTextT(tx + GdiTextBoldW("Kandaka") + 10, card.y + 12, line, UI_TEXT3);
     GdiSetClip(RECT(lr.x, lr.y, card.x + card.w - BTN_W - 28 - lr.x, lr.h));
     bool bad = upd_line(u, line, sizeof(line));
     GdiTextT(tx, card.y + 36, line, bad ? GDI_C(0xFF, 0x8A, 0x80) : UI_TEXT2);
     GdiTextT(tx, card.y + 62, "An update replaces the system at the next restart; if the new", UI_TEXT3);
-    GdiTextT(tx, card.y + 82, "version does not start, NovaOS goes back to this one.", UI_TEXT3);
+    GdiTextT(tx, card.y + 82, "version does not start, Kandaka goes back to this one.", UI_TEXT3);
     GdiSetClip(lr);
     static const char *labels[] = { "", "Check", "Update", "Restart" };
     UpdBtn b = upd_button(u);

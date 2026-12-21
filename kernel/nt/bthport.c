@@ -1593,7 +1593,7 @@ static void radio_up(void *arg)
     cmd(r, 0x0C01, mask, 8, NULL, 0);                           /* Set Event Mask */
     memset(p, 0, sizeof(p));
     um_registry_get_sz("Machine\\SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ComputerName", "ComputerName", (char *)p, 64);
-    if (!p[0]) strcpy((char *)p, "NOVAOS-PC");
+    if (!p[0]) strcpy((char *)p, "KANDAKA-PC");
     strncpy(r->name, (const char *)p, sizeof(r->name) - 1);
     cmd(r, 0x0C13, p, 248, NULL, 0);                            /* Write Local Name */
     static const UINT8 cod[3] = { 0x0C, 0x01, 0x1C };            /* computer, laptop; networking, transfer, telephony */

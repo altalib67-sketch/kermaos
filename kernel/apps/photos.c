@@ -129,7 +129,7 @@ static void paint_file(Photos *ph, GdiRect c)
     GdiRect view = RECT(c.x, c.y + TB_H, c.w, c.h - TB_H - (strip ? STRIP_H : 0));
     checker(view);
     if (!ic) {
-        GdiTextCenter(view.x, view.y + view.h / 2 - 8, view.w, "This file is not a picture NovaOS can show.", UI_TEXT2);
+        GdiTextCenter(view.x, view.y + view.h / 2 - 8, view.w, "This file is not a picture Kandaka can show.", UI_TEXT2);
         return;
     }
     if (ph->sel < 0 || ph->sel >= ic->n) ph->sel = largest(ic);

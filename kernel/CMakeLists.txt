@@ -174,6 +174,9 @@ set(KERNEL_C_SOURCES
     drivers/usbhub.c
     drivers/usbpnp.c
     drivers/usbmsc.c
+    drivers/usbrndis.c
+    drivers/iwlwifi.c
+    drivers/iwlwifi_fw.c
     drivers/usbaudio.c
     drivers/nvme.c
     fs/block.c
@@ -314,6 +317,7 @@ set(KERNEL_C_SOURCES
     apps/iconset.c
     apps/calendar.c
     apps/photos.c
+    apps/mediaplayer.c
     apps/store.c
     apps/setup.c
     apps/welcome.c
@@ -360,6 +364,29 @@ list(APPEND KERNEL_C_SOURCES ${VTERM_SOURCES})
 set(MONOCYPHER_SOURCES "${MONOCYPHER_DIR}/monocypher.c" "${MONOCYPHER_DIR}/monocypher-ed25519.c")
 set_source_files_properties(${MONOCYPHER_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
 list(APPEND KERNEL_C_SOURCES ${MONOCYPHER_SOURCES})
+
+# Media Player decoders (apps/mediaplayer.c): minimp3 (CC0, lib/minimp3.h)
+# for MP3 and stb_image's JPEG decoder (public domain) for MJPEG video.
+# Both are hosted-style code that includes <stdlib.h>/<string.h>, which
+# lib/fshim maps onto the kernel's allocator and string functions.
+set(MEDIA_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/lib/minimp3_impl.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lib/stb_image_impl.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lib/fshim.c")
+set_source_files_properties(${MEDIA_SOURCES} PROPERTIES COMPILE_OPTIONS
+    "-w;-I${CMAKE_CURRENT_SOURCE_DIR}/lib/fshim")
+list(APPEND KERNEL_C_SOURCES ${MEDIA_SOURCES})
+
+# h264bsd (third_party/h264bsd, Apache-2.0): the Media Player's H.264
+# decoder, vendored in v5 and wrapped by lib/h264dec.c.  Hosted-style
+# code like the media decoders above: same -w + fshim treatment (its
+# <assert.h>/<memory.h>/<stdio.h> come from lib/fshim too).
+file(GLOB H264BSD_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/h264bsd/*.c")
+set(H264_SOURCES ${H264BSD_SOURCES}
+    "${CMAKE_CURRENT_SOURCE_DIR}/lib/h264dec.c")
+set_source_files_properties(${H264_SOURCES} PROPERTIES COMPILE_OPTIONS
+    "-w;-I${CMAKE_CURRENT_SOURCE_DIR}/lib/fshim;-include;${CMAKE_CURRENT_SOURCE_DIR}/lib/fshim/stdlib.h")
+list(APPEND KERNEL_C_SOURCES ${H264_SOURCES})
 
 # The Windows userland (userland/, tools/build_userland.py): system DLLs and
 # programs built with clang for x86_64-pc-windows-msvc, embedded as data and

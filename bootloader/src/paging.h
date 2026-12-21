@@ -13,11 +13,18 @@
 /*
  * Build the initial 4-level (PML4) page tables:
  *
- *  1. Identity map first 4 GiB at VA 0x0000000000000000
- *     (keeps bootloader code valid after CR3 switch)
+ *  1. Identity map at VA 0x0000000000000000 (keeps bootloader code
+ *     valid after CR3 switch, and lets the kernel's earliest code use
+ *     physical addresses directly)
  *
- *  2. Map 64 GiB of physical RAM at PHYSMAP_BASE (0xFFFF800000000000)
- *     using 1 GiB huge pages
+ *  2. Map physical memory at PHYSMAP_BASE (0xFFFF800000000000)
+ *     using 2 MiB huge pages (NOT 1 GiB pages — those are an optional
+ *     CPU feature absent on Atom-class Celerons; see paging.c header)
+ *
+ *  Both maps span max(PHYSMAP_GIB GiB, framebuffer end): some firmware
+ *  places the GOP framebuffer far above RAM (e.g. 256 GiB on Insyde),
+ *  and it must be mapped under the new CR3 or the kernel's first
+ *  framebuffer touch faults before it has an IDT.
  *
  *  3. Map kernel [phys_base .. phys_base+kernel_size) to
  *     [virt_base .. virt_base+kernel_size) using 4 KiB pages
@@ -29,6 +36,8 @@ EFI_STATUS paging_build(
     UINT64             kernel_phys_base,
     UINT64             kernel_virt_base,
     UINT64             kernel_size,
+    UINT64             fb_base,
+    UINT64             fb_size,
     UINT64            *cr3_out,
     EFI_BOOT_SERVICES *bs);
 

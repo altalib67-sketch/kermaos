@@ -82,7 +82,7 @@ static bool decode(const char *path, UINT32 **px, int *w, int *h)
     if (!copy) return false;
     bool ok = PngDecode(copy, size, px, w, h);
     kfree(copy);
-    if (!ok) kprintf("[WALLPAPER] %s: not a picture NovaOS can show\n", path);
+    if (!ok) kprintf("[WALLPAPER] %s: not a picture Kandaka can show\n", path);
     return ok;
 }
 

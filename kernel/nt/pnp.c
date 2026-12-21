@@ -1115,7 +1115,7 @@ UINT32 NtPnpStart(UINT32 node)
             goto out;
         }
         if (!PciSetAside(&pci)) {
-            kprintf("[PNP] %s: its NovaOS driver did not step aside for %s\n", n->instance, service);
+            kprintf("[PNP] %s: its Kandaka driver did not step aside for %s\n", n->instance, service);
             prob = PROB_FAILED_START;
             goto out;
         }

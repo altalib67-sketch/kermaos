@@ -31,6 +31,8 @@
 #include "../arch/x86_64/cpu.h"
 #include "../arch/x86_64/apic.h"
 #include "../io/pnp.h"
+#include "../fs/ramfs.h"
+#include "../fs/persist.h"
 
 #define MAX_HCS     16
 #define MAX_DEVS    128
@@ -47,6 +49,58 @@ static volatile bool g_forget_all;       /* woke from S3: drop every device */
 static volatile int  g_work;             /* the usb thread is enumerating or removing */
 static volatile bool g_sleeping;         /* between UsbPrepareSleep and UsbResume */
 static bool          g_work_held;        /* UsbPrepareSleep took g_work */
+
+/* ---- freeze phase markers (v5) -----------------------------------------
+ *
+ * The v4 freeze on the user's Acer — a phone plug/unplug wedging the
+ * whole machine, mouse included — left no evidence at all: the serial
+ * log is not connected on real hardware and a frozen screen cannot be
+ * interrogated.  So every significant USB phase change is now written
+ * to C:\usbphase.txt and flushed to the C: volume on the spot
+ * (PersistSync, throttled): after a freeze and a hard power cycle the
+ * file still names the last phase reached, and UsbInit reads the
+ * previous session's marker back into the log at the next boot.
+ * Phases: boot, port-change, port-reset, enumerate-begin,
+ * enumerate-configured, enumerate-done, enumerate-failed,
+ * remove-begin, remove-done, rndis-queued, rndis-bind-begin,
+ * rndis-data-open, rndis-initialized, rndis-tap-open, rndis-bound,
+ * rndis-bind-failed, rndis-bind-aborted, rndis-gone. */
+static UINT64 g_phase_sync_tick;
+
+void UsbPhaseNote(const char *phase, const char *detail)
+{
+    kprintf("[USB] phase %s: %s\n", phase, detail ? detail : "");
+    RamNode *root = RamfsResolve(NULL, "\\");
+    if (!root) return;
+    RamNode *f = RamfsFind(root, "usbphase.txt");
+    if (!f) f = RamfsCreate(root, "usbphase.txt", false);
+    if (!f) return;
+    char buf[192];
+    int n = ksnprintf(buf, sizeof(buf),
+                      "last USB phase: %s (%s) at tick %llu — if the "
+                      "machine froze, it froze in or just after this "
+                      "phase\n",
+                      phase, detail ? detail : "",
+                      (unsigned long long)sched_ticks());
+    if (n > 0) RamfsWrite(f, buf, (UINT32)n);
+    if (PersistActive() && sched_ticks() - g_phase_sync_tick >= 20) {
+        g_phase_sync_tick = sched_ticks();
+        PersistSync();
+    }
+}
+
+/* At boot: surface the previous session's final phase, if one was
+ * recorded (it is how a freeze on real hardware reports itself). */
+static void phase_readback(void)
+{
+    RamNode *f = RamfsResolve(NULL, "\\usbphase.txt");
+    if (!f || !RamfsLoad(f) || !f->size) return;
+    char buf[192];
+    UINT32 n = f->size < sizeof(buf) - 1 ? f->size : sizeof(buf) - 1;
+    memcpy(buf, f->data, n);
+    buf[n] = 0;
+    kprintf("[USB] previous session's %s", buf);
+}
 
 /* ---- helpers for the controller drivers ---- */
 
@@ -367,6 +421,13 @@ int UsbBulk(UsbPipe *p, void *buf, UINT32 len, UINT32 timeout_ms, bool *stalled)
     return n;
 }
 
+void UsbPipeSetPatient(UsbPipe *p, bool patient, bool keep)
+{
+    if (!p) return;
+    p->patient = patient;
+    p->keep = keep;
+}
+
 int UsbBulkPoll(UsbPipe *p, void *buf, UINT32 len, UINT32 timeout_ms, bool *stalled)
 {
     if (stalled) *stalled = false;
@@ -432,6 +493,7 @@ static void free_address(UsbHc *hc, int a)
  * every transfer on them now fails. */
 static void remove_dev(UsbDev *d)
 {
+    UsbPhaseNote("remove-begin", d->name);
     for (int i = 0; i < MAX_DEVS; i++)
         if (g_devs[i] && g_devs[i]->parent == d) remove_dev(g_devs[i]);
     d->gone = true;
@@ -466,6 +528,7 @@ static void remove_dev(UsbDev *d)
     free_address(d->hc, d->addr);
     for (int i = 0; i < MAX_DEVS; i++)
         if (g_devs[i] == d) g_devs[i] = NULL;
+    UsbPhaseNote("remove-done", d->name);
 }
 
 /* A pipe for the endpoint descriptor @p of interface @iface, in
@@ -632,6 +695,7 @@ static UsbDev *enumerate(UsbHc *hc, UsbDev *parent, UINT8 hub_port, UINT8 root, 
         UsbPortName(hc, root, d->name, sizeof(d->name));
     }
     g_devs[idx] = d;
+    UsbPhaseNote("enumerate-begin", d->name);
 
     /* An address, and endpoint 0's packet size */
     if (hc->ops->dev_address) {
@@ -670,6 +734,7 @@ static UsbDev *enumerate(UsbHc *hc, UsbDev *parent, UINT8 hub_port, UINT8 root, 
         goto fail;
     }
     if (control_locked(d, 0x00, 9, config, 0, 0) < 0) goto fail;   /* SET_CONFIGURATION */
+    UsbPhaseNote("enumerate-configured", d->name);
 
     kprintf("[USB] %s: device %04x:%04x class %02x (%s speed, %s, address %d)\n",
             d->name, d->vid, d->pid, dev_class, speed_name(speed), hc->ops->kind, d->addr);
@@ -695,19 +760,22 @@ static UsbDev *enumerate(UsbHc *hc, UsbDev *parent, UINT8 hub_port, UINT8 root, 
         else if (f.cls == 0xFF) inst = UsbXpadProbe(d, &f), kind = USBPNP_XPAD;
         else if (f.cls == 8)  inst = UsbMscProbe(d, &f), kind = USBPNP_MSC;
         else if (f.cls == 1)  inst = UsbAudioProbe(d, &f), kind = USBPNP_AUDIO;
+        else if (f.cls == 0xE0 || f.cls == 0x02) inst = UsbRndisProbe(d, &f), kind = USBPNP_RNDIS;
         if (for_class)                    /* (keyboards, mice, digitizers, game pads: Plug and Play starts HidUsb on it) */
             kprintf("[USB] %s: interface %d: a HID input device, for the HID class driver\n", d->name, f.number);
         else if (!inst)
             kprintf("[USB] %s: interface %d (class %02x/%02x/%02x) not used\n",
                     d->name, f.number, f.cls, f.sub, f.proto);
-        static const char *const drivers[] = { NULL, "usbhub", "usbhid", "xpad", "usbmsc", "usbaudio" };
+        static const char *const drivers[] = { NULL, "usbhub", "usbhid", "xpad", "usbmsc", "usbaudio", "usbrndis" };
         if (nfn < USBPNP_MAX_FN)
             fn[nfn++] = (UsbPnpFn){ f.number, f.cls, f.sub, f.proto, inst ? kind : USBPNP_NONE, inst ? drivers[kind] : NULL };
     }
     UsbPnpDevice(d, dev_class, fn, nfn);              /* (the device tree: after the drivers took it) */
+    UsbPhaseNote("enumerate-done", d->name);
     return d;
 
 fail:
+    UsbPhaseNote("enumerate-failed", d->name);
     remove_dev(d);
     return NULL;
 }
@@ -760,6 +828,9 @@ static void scan_ports(UsbHc *hc, bool all)
         }
         if (!(st & USB_PORT_CONNECTED) || d) continue;
         if (!all) UsbDelay(100);                           /* debounce a plug-in */
+        char pn[32];
+        UsbPortName(hc, p, pn, sizeof(pn));
+        UsbPhaseNote("port-reset", pn);
         UINT8 speed = hc->ops->port_reset(hc, p);
         if (speed) enumerate(hc, NULL, 0, (UINT8)p, speed);
     }
@@ -824,6 +895,8 @@ static int probe_class(UINT8 prog_if, bool (*probe)(const PciDevice *), const ch
 
 int UsbInit(void)
 {
+    phase_readback();
+    UsbPhaseNote("boot", "usb init");
     probe_class(0x30, XhciProbe, "xHCI");
     int first_companion_hc = g_nhc;
     probe_class(0x20, EhciProbe, "EHCI");

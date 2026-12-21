@@ -441,7 +441,7 @@ static int inner(EapPeer *p, const UINT8 *m, UINT32 n, UINT8 *reply, UINT32 *rep
         kprintf("[EAP] the server refused the user name or password (MS-CHAPv2 failure)\n");
         return inner_reply(p, TYPE_MSCHAPV2, &op_failure, 1, full, reply, reply_len);
     }
-    p->why = "an MS-CHAPv2 request NovaOS does not know";
+    p->why = "an MS-CHAPv2 request Kandaka does not know";
     return EAP_DROP;
 }
 

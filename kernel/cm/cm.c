@@ -353,7 +353,7 @@ void CmInitialize(void)
         "Machine\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion");
     if (winver) {
         cm_init_sz(winver,    "CurrentVersion",    "10.0");
-        cm_init_sz(winver,    "ProductName",       "NovaOS");
+        cm_init_sz(winver,    "ProductName",       "Kandaka");
         cm_init_sz(winver,    "EditionID",         "Professional");
         cm_init_dword(winver, "CurrentMajorVersionNumber", 10);
         cm_init_dword(winver, "CurrentMinorVersionNumber", 0);

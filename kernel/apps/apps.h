@@ -22,6 +22,8 @@ typedef enum {
     APP_NETSURF,
     /* Photos, and the App Store (downloads open-source Windows programs) */
     APP_STORE, APP_PHOTOS,
+    /* Media Player: WAV / MP3 audio, MP4 (MJPEG) video */
+    APP_MEDIAPLAYER,
     /* The installer: puts NovaOS on a disk */
     APP_SETUP,
     /* The first-boot setup of an installed system: name, display */
@@ -47,6 +49,9 @@ const AppInfo *AppGetInfo(AppId id);
 
 /* Open the app (a new window for multi-instance apps). */
 void AppLaunch(AppId id);
+/* Persist the current app/player phase to C:\apphase.txt (v5 freeze
+ * telemetry: readable after a hard power cycle) */
+void AppPhaseNote(const char *phase, const char *detail);
 /* Dock behaviour: launch if not running; otherwise focus it, or minimize
  * it if it is already the focused window. */
 void AppActivate(AppId id);
@@ -247,6 +252,7 @@ void CalendarOpen(void);
 /* Photos: view a picture or icon (every image of an .ico); NULL shows the
  * pictures in C:\Pictures */
 void PhotosOpen(RamNode *file);
+void MediaPlayerOpen(RamNode *file);
 void PlaceholderOpen(AppId id);
 /* App Store: a catalog of open-source Windows programs to download and run */
 void StoreOpen(void);

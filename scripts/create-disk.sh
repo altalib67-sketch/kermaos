@@ -9,8 +9,8 @@
 #     under \NOVA\C when no data disk is attached)
 #   - File layout:
 #       /EFI/BOOT/BOOTX64.EFI   — bootloader (auto-discovered by UEFI firmware)
-#       /EFI/NOVA/kernel.elf    — kernel ELF (loaded by bootloader)
-#       /EFI/NOVA/Files/...     — the files beside the kernel: wallpapers, icon
+#       /EFI/KANDAKA/kernel.elf    — kernel ELF (loaded by bootloader)
+#       /EFI/KANDAKA/Files/...     — the files beside the kernel: wallpapers, icon
 #                                 sets, pictures (the files dir, by default
 #                                 userland/files; installed on drive C: at the
 #                                 same path, see kernel/fs/bootfiles.h)
@@ -75,7 +75,7 @@ truncate -s ${DISK_SIZE_MB}M "$DISK_IMG"            # sparse: only what is writt
 # UEFI can boot from a bare FAT32 image or from an image with a GPT + ESP.
 # For simplicity in Phase 1 we use a flat FAT32 image that QEMU can use
 # directly as a virtual hard disk. OVMF will find BOOTX64.EFI automatically.
-mformat -i "$DISK_IMG" -F -v "NOVA_EFI" ::
+mformat -i "$DISK_IMG" -F -v "KANDAKA_EFI" ::
 
 # -------------------------------------------------------------------------
 # Create directory structure
@@ -84,7 +84,7 @@ mformat -i "$DISK_IMG" -F -v "NOVA_EFI" ::
 echo "Creating EFI directory structure..."
 mmd -i "$DISK_IMG" ::/EFI
 mmd -i "$DISK_IMG" ::/EFI/BOOT
-mmd -i "$DISK_IMG" ::/EFI/NOVA
+mmd -i "$DISK_IMG" ::/EFI/KANDAKA
 
 # -------------------------------------------------------------------------
 # Copy files
@@ -93,13 +93,13 @@ mmd -i "$DISK_IMG" ::/EFI/NOVA
 echo "Copying bootloader: $BOOTLOADER -> ::/EFI/BOOT/BOOTX64.EFI"
 mcopy -i "$DISK_IMG" "$BOOTLOADER" ::/EFI/BOOT/BOOTX64.EFI
 
-echo "Copying kernel: $KERNEL -> ::/EFI/NOVA/kernel.elf"
-mcopy -i "$DISK_IMG" "$KERNEL" ::/EFI/NOVA/kernel.elf
+echo "Copying kernel: $KERNEL -> ::/EFI/KANDAKA/kernel.elf"
+mcopy -i "$DISK_IMG" "$KERNEL" ::/EFI/KANDAKA/kernel.elf
 
 if [ -d "$FILES" ] && [ -n "$(ls -A "$FILES")" ]; then
-    echo "Copying the files beside the kernel: $FILES -> ::/EFI/NOVA/Files"
-    mmd -i "$DISK_IMG" ::/EFI/NOVA/Files
-    mcopy -s -i "$DISK_IMG" "$FILES"/* ::/EFI/NOVA/Files/
+    echo "Copying the files beside the kernel: $FILES -> ::/EFI/KANDAKA/Files"
+    mmd -i "$DISK_IMG" ::/EFI/KANDAKA/Files
+    mcopy -s -i "$DISK_IMG" "$FILES"/* ::/EFI/KANDAKA/Files/
 fi
 
 # -------------------------------------------------------------------------

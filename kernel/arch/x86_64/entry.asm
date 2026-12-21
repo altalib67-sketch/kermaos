@@ -29,6 +29,10 @@ EXTERN __kernel_stack_top
 
 GLOBAL _start
 _start:
+    cli                         ; keep IF clear: the bootloader masked it at
+                                ; ExitBootServices and the firmware IDT is
+                                ; still loaded until the kernel's own IDT
+                                ; (Step 7 of KiSystemStartup)
     ; Save the BootInfo pointer (RDI) before we clobber registers
     mov     r15, rdi
 

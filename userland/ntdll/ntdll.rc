@@ -15,12 +15,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "NovaOS"
+            VALUE "CompanyName", "Kandaka"
             VALUE "FileDescription", "NT Layer DLL"
             VALUE "FileVersion", "10.0.18362.1"
             VALUE "InternalName", "ntdll.dll"
             VALUE "OriginalFilename", "ntdll.dll"
-            VALUE "ProductName", "NovaOS"
+            VALUE "ProductName", "Kandaka"
             VALUE "ProductVersion", "10.0.18362.1"
         END
     END

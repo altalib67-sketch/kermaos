@@ -30,11 +30,11 @@
 #include "../fs/ramfs.h"
 #include "../fs/persist.h"
 
-#define CRASH_DIR      "\\NovaOS\\Crashes"
+#define CRASH_DIR      "\\Kandaka\\Crashes"
 #define REPORT_CAP     (16 * 1024)
 #define KERNEL_CAP     (32 * 1024)
 #define MAX_REPORTS    100              /* more than this many files: no more are added */
-#define KERNEL_TITLE   "NovaOS kernel crash report"
+#define KERNEL_TITLE   "Kandaka kernel crash report"
 
 typedef struct Pending {
     struct Pending *next;
@@ -123,13 +123,13 @@ void um_crash_report(UmProcess *p, const char *what, UINT32 status, UINT64 rip, 
     for (int i = 0; i < UM_MAX_THREADS; i++)
         if (p->threads[i] && !p->threads[i]->exited) threads++;
 
-    add(&r, "NovaOS crash report\n");
+    add(&r, "Kandaka crash report\n");
     add(&r, "===================\n\n");
     add(&r, "Program:    %s (PID %u, %s, %d thread%s)\n", p->name, p->pid, p->wow ? "32-bit" : "64-bit",
         threads, threads == 1 ? "" : "s");
     if (exe) add(&r, "Path:       %s\n", exe->path);
     add_time(&r, &t);
-    add(&r, "NovaOS:     %s\n\n", NovaVersion());
+    add(&r, "Kandaka:     %s\n\n", NovaVersion());
     add(&r, "Exception:  %s (0x%08X)\n", what, status);
     if (at) add(&r, "At:         %s+0x%llx (0x%llx)\n", at->name, (unsigned long long)(rip - at->base),
                 (unsigned long long)rip);
@@ -199,7 +199,7 @@ void UmCrashKernel(void)
     add(&r, KERNEL_TITLE "\n");
     add(&r, "==========================\n\n");
     add_time(&r, &t);
-    add(&r, "NovaOS:     %s\n\n", NovaVersion());
+    add(&r, "Kandaka:     %s\n\n", NovaVersion());
     add(&r, "The kernel's log up to the crash (the backtrace is at the end):\n\n");
     add_log(&r, KERNEL_CAP - 1024);
     if (PersistPanicWrite(text, r.n))
@@ -239,7 +239,7 @@ void UmCrashKernelFound(const char *text, UINT32 len)
  * ----------------------------------------------------------------------- */
 static RamNode *crash_dir(void)
 {
-    RamNode *d = RamfsCreate(RamfsRoot(), "NovaOS", true);
+    RamNode *d = RamfsCreate(RamfsRoot(), "Kandaka", true);
     return d ? RamfsCreate(d, "Crashes", true) : NULL;
 }
 

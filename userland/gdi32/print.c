@@ -254,7 +254,7 @@ static void pdf_end(PrintDev *p)
     fmt(b, "] /Count %d >>\nendobj\n", p->pages);
     outs(p, b);
     obj_begin(p, 3);
-    outs(p, "<< /Producer (NovaOS Microsoft Print to PDF)");
+    outs(p, "<< /Producer (Kandaka Microsoft Print to PDF)");
     if (p->title[0]) { outs(p, " /Title "); pdf_text(p, p->title); }
     outs(p, " >>\nendobj\n");
     DWORD xref = p->pos;

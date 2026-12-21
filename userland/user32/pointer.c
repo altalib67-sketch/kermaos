@@ -931,7 +931,7 @@ typedef struct {
 
 static void device_info(HANDLE dev, PointerDeviceInfo *d)
 {
-    static const WCHAR pen[] = L"NovaOS pen", touch[] = L"NovaOS touch screen";
+    static const WCHAR pen[] = L"Kandaka pen", touch[] = L"Kandaka touch screen";
     POINT o = { 0, 0 };
     memset(d, 0, sizeof(*d));
     d->device = dev;

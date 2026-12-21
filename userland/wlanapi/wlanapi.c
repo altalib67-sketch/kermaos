@@ -490,8 +490,8 @@ WLAPI DWORD WINAPI WlanScan(HANDLE h, const GUID *g, const DOT11_SSID_ *ssid, co
 
 /* ---- profiles (the registry: Software\NovaOS\Wlan\Profiles\NAME, value "Xml") ---- */
 
-#define PROFILES L"Software\\NovaOS\\Wlan\\Profiles"
-#define EAP_USER_DATA L"Software\\NovaOS\\Wlan\\EapUserData"
+#define PROFILES L"Software\\Kandaka\\Wlan\\Profiles"
+#define EAP_USER_DATA L"Software\\Kandaka\\Wlan\\EapUserData"
 
 static BOOL starts(const char *s, const char *with)
 {

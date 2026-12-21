@@ -189,7 +189,7 @@ MSIAPI MsiEnumRelatedProductsW(LPCWSTR upgrade, DWORD reserved, DWORD index, LPW
     (void)reserved;
     if (!upgrade) return ERROR_INVALID_PARAMETER;
     HKEY h;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\NovaOS\\Installer\\Products", 0, KEY_READ, &h)) return ERROR_NO_MORE_ITEMS;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Kandaka\\Installer\\Products", 0, KEY_READ, &h)) return ERROR_NO_MORE_ITEMS;
     DWORD found = 0;
     UINT r = ERROR_NO_MORE_ITEMS;
     for (DWORD i = 0; ; i++) {

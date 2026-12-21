@@ -115,7 +115,7 @@ static void start_other(EFI_BOOT_SERVICES *bs, EFI_HANDLE image, const MenuEntry
 static void draw(EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *out, const MenuEntry *m, int n, int sel, int left)
 {
     out->ClearScreen(out);
-    console_printf("NovaOS boot menu\r\n\r\nChoose a system to start:\r\n\r\n");
+    console_printf("Kandaka boot menu\r\n\r\nChoose a system to start:\r\n\r\n");
     for (int i = 0; i < n; i++)
         console_printf("  %s %u. %s\r\n", i == sel ? (const char *)">" : (const char *)" ", (UINT64)(i + 1), m[i].name);
     if (left >= 0)
@@ -129,7 +129,7 @@ void boot_menu(EFI_HANDLE image, EFI_SYSTEM_TABLE *st, EFI_HANDLE self)
     EFI_BOOT_SERVICES *bs = st->BootServices;
     MenuEntry m[MENU_MAX];
     int n = 0;
-    m[n++] = (MenuEntry){ "NovaOS", NULL, NULL };
+    m[n++] = (MenuEntry){ "Kandaka", NULL, NULL };
 
     EFI_GUID fs_guid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
     EFI_HANDLE *hs = NULL;
@@ -178,5 +178,5 @@ void boot_menu(EFI_HANDLE image, EFI_SYSTEM_TABLE *st, EFI_HANDLE self)
         draw(out, m, n, sel, left);
     }
     out->ClearScreen(out);
-    console_printf("Starting NovaOS\r\n");
+    console_printf("Starting Kandaka\r\n");
 }

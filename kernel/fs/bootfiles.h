@@ -16,7 +16,7 @@
 #include "../include/types.h"
 #include "../include/boot_protocol.h"
 
-#define BOOT_FILES_DIR "\\EFI\\NOVA\\Files"
+#define BOOT_FILES_DIR "\\EFI\\KANDAKA\\Files"
 
 /* Record the files the bootloader passed (early boot, before the heap) */
 void BootFilesInfo(const BootInfo *info);

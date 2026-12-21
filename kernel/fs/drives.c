@@ -735,7 +735,7 @@ static void describe(const Vol *v, DriveVolume *o)
         o->flags |= DRIVE_VOL_BOOT | DRIVE_VOL_MOUNTED;
         UINT64 fr, tot;
         if (PersistSpace(&fr, &tot)) { o->free = fr; o->total = tot; }
-        if (!v->dev) { strcpy(o->fs, "RAMFS"); strcpy(o->label, "NovaOS"); }
+        if (!v->dev) { strcpy(o->fs, "RAMFS"); strcpy(o->label, "Kandaka"); }
         return;
     }
     Mount *m = mount_of(v->dev, v->lba);

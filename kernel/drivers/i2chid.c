@@ -283,7 +283,7 @@ static bool attach(I2cHid *d, const char **kind, char *why, int whycap)
     d->hid = ok ? HidAttach(rdesc, d->rdesc_len, kind) : NULL;
     kfree(rdesc);
     if (!ok) { ksnprintf(why, whycap, "report descriptor unreadable"); return false; }
-    if (!d->hid) { ksnprintf(why, whycap, "nothing NovaOS uses in its reports"); return false; }
+    if (!d->hid) { ksnprintf(why, whycap, "nothing Kandaka uses in its reports"); return false; }
     if (!acked) kprintf("[I2C] %s: no reset acknowledge (carrying on)\n", d->name);
     if (touchpad_mode(d)) *kind = "precision touchpad (tap to click, two-finger scrolling)";
     return true;

@@ -393,7 +393,7 @@ static bool connect(void)
             return false;
         }
     }
-    kprintf("[VMBUS] The host took no VMBus version NovaOS speaks\n");
+    kprintf("[VMBUS] The host took no VMBus version Kandaka speaks\n");
     return false;
 }
 

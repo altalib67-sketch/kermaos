@@ -54,7 +54,7 @@
 #include "../include/boot_protocol.h"
 #include "../ke/version.h"
 
-#define UPDATE_KEY             "Machine\\SOFTWARE\\NovaOS\\Update"
+#define UPDATE_KEY             "Machine\\SOFTWARE\\Kandaka\\Update"
 #define UPDATE_DEFAULT_CHANNEL "https://github.com/dean-plude/os/releases/latest/download/novaos-update.txt"
 
 typedef enum {

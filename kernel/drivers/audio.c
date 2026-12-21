@@ -128,7 +128,7 @@ static struct {
 } g = { .lock = KSPINLOCK_INIT, .next_id = 1 };
 
 /* What the choices are kept under, and a device's identity there */
-#define REG_AUDIO "Machine\\SOFTWARE\\NovaOS\\Audio\\"
+#define REG_AUDIO "Machine\\SOFTWARE\\Kandaka\\Audio\\"
 static const char *okey(const AudioOutput *o) { return o->key ? o->key : o->name; }
 static const char *ikey(const AudioInput *i)  { return i->key ? i->key : i->name; }
 

@@ -13,11 +13,11 @@
 /* The icons a set may have, by file name (without .ico or .png) */
 enum { K_TERMINAL, K_EXPLORER, K_NOTEPAD, K_SETTINGS, K_CALENDAR, K_WEB, K_STORE, K_PHOTOS,
        K_SETUP, K_WELCOME, K_FOLDER, K_DOCUMENTS, K_DOWNLOADS, K_PICTURES, K_PROJECTS,
-       K_FILE, K_PC, K_COUNT };
+       K_FILE, K_PC, K_MEDIA, K_COUNT };
 static const char *const g_names[K_COUNT] = {
     "terminal", "file-explorer", "notepad", "settings", "calendar", "web", "app-store", "photos",
     "install-novaos", "welcome", "folder", "folder-documents", "folder-downloads",
-    "folder-pictures", "folder-projects", "file", "this-pc",
+    "folder-pictures", "folder-projects", "file", "this-pc", "media-player",
 };
 
 static char     g_set[RAMFS_NAME_MAX];      /* "" built in */
@@ -34,6 +34,7 @@ static int app_key(AppId id)
     case APP_NETSURF: case APP_FIREFOX: return K_WEB;
     case APP_STORE:    return K_STORE;
     case APP_PHOTOS:   return K_PHOTOS;
+    case APP_MEDIAPLAYER: return K_MEDIA;
     case APP_SETUP:    return K_SETUP;
     case APP_WELCOME:  return K_WELCOME;
     default:           return -1;

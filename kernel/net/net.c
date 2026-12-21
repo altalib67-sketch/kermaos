@@ -533,7 +533,7 @@ bool NetRootName(int i, char *buf, int cap, bool *imported)
  * them).
  * ----------------------------------------------------------------------- */
 #define ROOTS_KEY      "Machine\\SOFTWARE\\Microsoft\\SystemCertificates\\ROOT\\Certificates"
-#define PERSONAL_KEY   "Machine\\SECURITY\\NovaOS\\Personal"
+#define PERSONAL_KEY   "Machine\\SECURITY\\Kandaka\\Personal"
 #define CERT_PROP_DER  0x20u                /* CERT_CERT_PROP_ID */
 #define CERT_ROOM      16384u               /* (a chain and its key, or one root's blob) */
 
@@ -609,7 +609,7 @@ int NetImportPfx(const void *data, UINT32 len, const char *password, char *name,
     int n = TlsImportPfx(data, len, password, name, name_cap, err, err_cap);
     net_unlock();
     if (n && !save_personal())
-        kprintf("[TLS] The certificate \"%s\" could not be saved: it lasts until NovaOS restarts\n", name_cap ? name : "?");
+        kprintf("[TLS] The certificate \"%s\" could not be saved: it lasts until Kandaka restarts\n", name_cap ? name : "?");
     return n;
 }
 

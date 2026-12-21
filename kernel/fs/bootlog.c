@@ -11,7 +11,7 @@
 #include "../ke/printf.h"
 #include "../ke/scheduler.h"
 
-#define LOG_PATH   "\\EFI\\NOVA\\bootlog.txt"
+#define LOG_PATH   "\\EFI\\KANDAKA\\bootlog.txt"
 #define CHUNK      128                      /* sectors per write */
 
 static const char FULL_NOTE[] = "\n[The boot log is full: later messages are not in this file]\n";

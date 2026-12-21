@@ -605,7 +605,7 @@ static NT_API void free_adapter_object(NT_DMA_ADAPTER *a, int action)
  * the ones above): logged, and refused */
 static NT_API NT_STATUS dma_missing(void)
 {
-    kprintf("[NT] DMA: a version 2 or 3 DMA operation NovaOS does not implement yet was called\n");
+    kprintf("[NT] DMA: a version 2 or 3 DMA operation Kandaka does not implement yet was called\n");
     return NT_STATUS_NOT_SUPPORTED;
 }
 

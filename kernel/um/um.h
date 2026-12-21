@@ -254,7 +254,7 @@ int  um_registry_enum_key(const char *path, UINT32 index, UINT16 *name, int cap,
 int  um_registry_enum_value(const char *path, UINT32 index, UINT16 *name, int ncap, int *nlen,
                             UINT32 *type, void *out, int cap);
 /* The first-boot setup's answers (apps/welcome.c): UserName, FirstBootDone */
-#define UM_SETUP_KEY "Machine\\SOFTWARE\\NovaOS\\Setup"
+#define UM_SETUP_KEY "Machine\\SOFTWARE\\Kandaka\\Setup"
 /* The user's SID: HKEY_CURRENT_USER is "User\\" UM_USER_SID */
 #define UM_USER_SID "S-1-5-21-1000-2000-3000-1001"
 

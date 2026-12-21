@@ -325,7 +325,7 @@ static void at_command(BthAudio *a, const char *c)
     } else if (!strcmp(c, "AT+CHLD=?")) {
         reply(a, "+CHLD: (0,1,2,3)");
     } else if (!strcmp(c, "AT+COPS?")) {
-        reply(a, "+COPS: 0,0,\"NovaOS\"");
+        reply(a, "+COPS: 0,0,\"Kandaka\"");
     } else {
         bool known = false;
         for (UINT32 i = 0; i < sizeof(ok) / sizeof(ok[0]) && !known; i++) known = !strncmp(c, ok[i], strlen(ok[i]));

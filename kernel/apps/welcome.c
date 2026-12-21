@@ -261,7 +261,7 @@ static void paint_side(Welcome *s, GdiRect c)
 {
     GdiFillRect(RECT(c.x, c.y, SIDE_W, c.h), UI_PANEL);
     AppDrawIcon(APP_WELCOME, c.x + 24, c.y + 28, 48);
-    GdiTextBold(c.x + 24, c.y + 92, "Set up NovaOS", UI_TEXT);
+    GdiTextBold(c.x + 24, c.y + 92, "Set up Kandaka", UI_TEXT);
     static const char *steps[N_PAGES] = { "Welcome", "Your name", "Time zone", "Keyboard", "Display", "Finish" };
     if (s->tz_only || s->kbd_only) {
         GdiTextT(c.x + 46, c.y + 140, steps[s->page], UI_TEXT);
@@ -286,13 +286,13 @@ static void welcome_paint(WND *w)
 
     switch (s->page) {
     case PG_WELCOME:
-        GdiTextLarge(x, y, "Welcome to NovaOS", UI_TEXT);
+        GdiTextLarge(x, y, "Welcome to Kandaka", UI_TEXT);
         wrap(x, y + 48, tw, s->first
-             ? "NovaOS is installed on this PC. Before you start, choose the name you go by on it, "
+             ? "Kandaka is installed on this PC. Before you start, choose the name you go by on it, "
                "your time zone, your keyboard layout and the resolution of your display.\nSettings "
                "changes the time zone, keyboard and resolution later on, and `start welcome` in the "
                "Terminal brings these screens back."
-             : "These are the screens NovaOS shows the first time it starts after it is installed: "
+             : "These are the screens Kandaka shows the first time it starts after it is installed: "
                "the name you go by on this PC, your time zone, your keyboard layout and the "
                "resolution of your display.", UI_TEXT2);
         button(off(r_next(c), c), "Next", true, true);
@@ -680,7 +680,7 @@ static void welcome_open(bool first, bool tz_only, bool kbd_only)
         if (um_registry_get_sz(UM_SETUP_KEY, "UserName", nm, sizeof(nm)))
             for (int i = 0; nm[i] && s->len < NAME_MAX; i++) s->name[s->len++] = nm[i];
     }
-    WND *w = AppCreateWindow(APP_WELCOME, tz_only ? "Time zone" : kbd_only ? "Keyboard" : "Welcome to NovaOS", W, H, UI_BG);
+    WND *w = AppCreateWindow(APP_WELCOME, tz_only ? "Time zone" : kbd_only ? "Keyboard" : "Welcome to Kandaka", W, H, UI_BG);
     if (!w) { kfree(s); return; }
     w->user     = s;
     w->on_paint = welcome_paint;

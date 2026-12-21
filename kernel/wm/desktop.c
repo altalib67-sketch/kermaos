@@ -37,6 +37,7 @@
 #include "../mm/vmm.h"
 #include "../ke/printf.h"
 #include "../ke/scheduler.h"
+#include "../drivers/audio.h"
 #include "../ke/smp.h"
 #include "../lib/string.h"
 #include "../hal/ps2.h"
@@ -220,7 +221,7 @@ static void draw_wallpaper_in(const Theme *t, GdiRect r)
  * ----------------------------------------------------------------------- */
 typedef enum {
     ACT_NONE, ACT_APP, ACT_START, ACT_SEARCH, ACT_ICON, ACT_TASK, ACT_CLOCK,
-    ACT_PROG, ACT_RECENT, ACT_RESULT, ACT_POWER, ACT_MENU, ACT_SWALLOW, ACT_NET, ACT_WORKSPACE, ACT_USER,
+    ACT_PROG, ACT_RECENT, ACT_RESULT, ACT_POWER, ACT_MENU, ACT_SWALLOW, ACT_NET, ACT_WORKSPACE, ACT_USER, ACT_SOUND,
 } ActKind;
 
 typedef struct { GdiRect r; ActKind kind; int arg; } Hot;
@@ -265,7 +266,7 @@ static const struct {
     { ICON_PHOTOS,  "Pictures",  "\\Pictures",   -1 },
     { ICON_PROJECT, "Projects",  "\\Projects",   -1 },
     { ICON_APP,     "Firefox",   NULL,           APP_FIREFOX },
-    { ICON_APP,     "Install NovaOS", NULL,      APP_SETUP },   /* last: only on the installation disc */
+    { ICON_APP,     "Install Kandaka", NULL,      APP_SETUP },   /* last: only on the installation disc */
 };
 /* the installer's icon shows when running from the installation disc */
 #define N_ICONS ((int)(sizeof(g_icons) / sizeof(g_icons[0])) - (SetupIsLive() ? 0 : 1))
@@ -1117,11 +1118,11 @@ static const AppId g_dock_apps[] = {
 #define DOCK_GAP    6
 #define DOCK_PAD    10
 #define DOCK_H      56
-#define TRAY_W      176
+#define TRAY_W      220
 
 static DockItem g_dock[2 + N_DOCK_APPS + MAX_TASKS];
 static int      g_ndock, g_ndock_fixed;
-static GdiRect  L_dock, L_tray, L_clock, L_net;
+static GdiRect  L_dock, L_tray, L_clock, L_net, L_snd;
 static int      g_dock_hover = -1;       /* index into g_dock, -2 = clock, -3 = network */
 
 /* The dock's items: fixed ones, then a button per program window that
@@ -1176,7 +1177,8 @@ static void dock_layout(void)
         g_dock[i].r = RECT(x, y + (DOCK_H - DOCK_ITEM) / 2 - 2, DOCK_ITEM, DOCK_ITEM);
     }
     L_net = RECT(L_tray.x + 6, y + 8, 40, DOCK_H - 16);
-    L_clock = RECT(L_net.x + L_net.w + 4, y + 6, L_tray.x + L_tray.w - 6 - (L_net.x + L_net.w + 4), DOCK_H - 12);
+    L_snd = RECT(L_net.x + L_net.w + 4, y + 8, 40, DOCK_H - 16);
+    L_clock = RECT(L_snd.x + L_snd.w + 4, y + 6, L_tray.x + L_tray.w - 6 - (L_snd.x + L_snd.w + 4), DOCK_H - 12);
 }
 
 /* Live clock strings, refreshed from the RTC each minute. */
@@ -1214,6 +1216,27 @@ static bool net_up(char *tip, int cap)
     ksnprintf(tip, cap, st.present ? (st.link ? "Ethernet: getting an address..." : "Ethernet: cable unplugged")
                                    : "No network adapter");
     return false;
+}
+
+/* The tray's sound icon is ALWAYS shown: bright when sound can play,
+ * dimmed with a slash when the output is muted or there is no audio
+ * device at all.  Returns the state so the painter need not ask twice. */
+static int snd_state(char *tip, int cap)   /* 0 none, 1 muted, 2 on */
+{
+    if (!AudioPresent()) {
+        ksnprintf(tip, cap, "Sound: no audio device");
+        return 0;
+    }
+    UINT32 l = 0, r = 0;
+    bool mute = false;
+    AudioGetMaster(false, 0, &l, &r, &mute);
+    const char *name = AudioDeviceName();
+    if (mute || (!l && !r)) {
+        ksnprintf(tip, cap, "Sound: muted (%s)", name ? name : "output");
+        return 1;
+    }
+    ksnprintf(tip, cap, "Sound: %d%% (%s)", (int)(l * 100 / 65536), name ? name : "output");
+    return 2;
 }
 
 /* Whether the dock (and the tray beside it) steps aside for a full-screen
@@ -1288,6 +1311,16 @@ static void draw_dock(void)
     AppDrawGlyph(up ? GL_NETWORK : GL_NETWORK_OFF, L_net.x + (L_net.w - 20) / 2, L_net.y + (L_net.h - 20) / 2,
                  20, up ? SH_TEXT : SH_TEXT2);
     HOT_OV(L_net, ACT_NET, 0);
+    char snd_tip[96];
+    int snd = snd_state(snd_tip, sizeof(snd_tip));
+    if (g_dock_hover == -4) GdiRoundAlpha(L_snd, 8, GDI_WHITE, HOVER_ALPHA + 8);
+    int sgx = L_snd.x + (L_snd.w - 20) / 2, sgy = L_snd.y + (L_snd.h - 20) / 2;
+    AppDrawGlyph(GL_SPEAKER, sgx, sgy, 20, snd == 2 ? SH_TEXT : SH_TEXT2);
+    if (snd != 2)   /* muted or absent: a slash through the speaker */
+        GdiLine((GdiPoint){ (sgx + 2) * 16, (sgy + 18) * 16 },
+                (GdiPoint){ (sgx + 18) * 16, (sgy + 2) * 16 }, 26,
+                snd == 0 ? GDI_C(0xE0, 0x6A, 0x6A) : SH_TEXT2);
+    HOT_OV(L_snd, ACT_SOUND, 0);
     if (g_dock_hover == -2) GdiRoundAlpha(L_clock, 8, GDI_WHITE, HOVER_ALPHA + 8);
     int right = L_clock.x + L_clock.w - 10;
     GdiTextBold(right - GdiTextBoldW(g_clock_time), L_clock.y + 5, g_clock_time, SH_TEXT);
@@ -1303,6 +1336,8 @@ static void draw_dock(void)
             draw_tooltip(L_clock.x + L_clock.w / 2, t.y - 8, g_clock_long);
         } else if (g_dock_hover == -3) {
             draw_tooltip(L_net.x + L_net.w / 2, t.y - 8, net_tip);
+        } else if (g_dock_hover == -4) {
+            draw_tooltip(L_snd.x + L_snd.w / 2, t.y - 8, snd_tip);
         }
     }
 }
@@ -1831,6 +1866,7 @@ static void desktop_press(int x, int y, bool dbl)
             case ACT_TASK:   start_open(false); dock_task_click(h->arg); break;
             case ACT_CLOCK:  start_open(false); AppActivate(APP_CALENDAR); break;
             case ACT_NET:    if (!NetworkPromptOpen()) { start_open(false); SettingsOpenPage(SETTINGS_NETWORK); } break;
+            case ACT_SOUND:  start_open(false); SettingsOpenPage(SETTINGS_SOUND); break;
             default: break;
             }
         }
@@ -1903,6 +1939,7 @@ static void desktop_hover(int x, int y)
     }
     if (!WmMouseCaptured() && pt_in(L_clock, x, y)) hover = -2;
     if (!WmMouseCaptured() && pt_in(L_net, x, y)) hover = -3;
+    if (!WmMouseCaptured() && pt_in(L_snd, x, y)) hover = -4;
     const Hot *h = WmMouseCaptured() ? NULL : hot_find(g_hot_ov, g_hot_ov_n, x, y);
     ActKind hk = h ? h->kind : ACT_NONE;
     int ha = h ? h->arg : 0;

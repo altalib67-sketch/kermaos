@@ -160,13 +160,13 @@ static int partition_map(const SetupDisk *d, int x, int y, int w, SetupHow how)
             format_bytes(d->shrink_to * BLOCK_SECTOR, to, sizeof(to));
             ksnprintf(buf, sizeof(buf), "%s  -  %s, shrunk to %s", p->name, sz, to);
         } else
-            ksnprintf(buf, sizeof(buf), "%s  -  %s", nova ? "NovaOS (new)" : p->name, sz);
+            ksnprintf(buf, sizeof(buf), "%s  -  %s", nova ? "Kandaka (new)" : p->name, sz);
         GdiTextT(x + 20, y, buf, nova ? UI_TEXT : UI_TEXT2);
         y += 21;
         if (shrunk) {
             GdiFillRect(RECT(x, y + 4, 12, 12), UI_ACCENT);
             format_bytes((d->shrink_from - d->shrink_to) * BLOCK_SECTOR, sz, sizeof(sz));
-            ksnprintf(buf, sizeof(buf), "NovaOS (new)  -  %s", sz);
+            ksnprintf(buf, sizeof(buf), "Kandaka (new)  -  %s", sz);
             GdiTextT(x + 20, y, buf, UI_TEXT);
             y += 21;
         }
@@ -178,7 +178,7 @@ static void paint_side(Setup *s, GdiRect c)
 {
     GdiFillRect(RECT(c.x, c.y, SIDE_W, c.h), UI_PANEL);
     AppDrawIcon(APP_SETUP, c.x + 24, c.y + 28, 48);
-    GdiTextBold(c.x + 24, c.y + 92, "NovaOS Setup", UI_TEXT);
+    GdiTextBold(c.x + 24, c.y + 92, "Kandaka Setup", UI_TEXT);
     static const char *steps[] = { "Welcome", "Choose a disk", "Where", "Confirm", "Install", "Finish" };
     int cur = s->page == PG_FAILED ? 4 : s->page > 5 ? 5 : s->page;
     for (int i = 0; i < 6; i++) {
@@ -199,16 +199,16 @@ static void setup_paint(WND *w)
 
     switch (s->page) {
     case PG_WELCOME: {
-        GdiTextLarge(x, y, "Install NovaOS", UI_TEXT);
+        GdiTextLarge(x, y, "Install Kandaka", UI_TEXT);
         int ny;
         if (SetupIsLive()) {
-            ksnprintf(buf, sizeof(buf), "You are running NovaOS from the installation %s. Everything works, but "
+            ksnprintf(buf, sizeof(buf), "You are running Kandaka from the installation %s. Everything works, but "
                       "nothing you do is kept once the PC restarts.\n"
-                      "Setup copies NovaOS to a disk in this PC so it starts from there, with "
+                      "Setup copies Kandaka to a disk in this PC so it starts from there, with "
                       "drive C: saved on the same disk.", SetupMediaName());
             ny = wrap(x, y + 48, tw, buf, UI_TEXT2);
         } else
-            ny = wrap(x, y + 48, tw, "Setup copies this NovaOS to another disk, so that disk can start the PC on "
+            ny = wrap(x, y + 48, tw, "Setup copies this Kandaka to another disk, so that disk can start the PC on "
                                 "its own, with drive C: saved on it.", UI_TEXT2);
         format_bytes(SetupBesideBytes(), sz, sizeof(sz));
         ksnprintf(buf, sizeof(buf), "It can go beside Windows in a disk's free space (%s or more), or take a whole "
@@ -220,9 +220,9 @@ static void setup_paint(WND *w)
 
     case PG_DISK:
         GdiTextLarge(x, y, "Choose a disk", UI_TEXT);
-        GdiTextT(x, y + 40, "NovaOS goes on the disk you pick.", UI_TEXT2);
+        GdiTextT(x, y + 40, "Kandaka goes on the disk you pick.", UI_TEXT2);
         if (!s->ndisks)
-            wrap(x, y + 90, tw, "No disks were found. NovaOS installs on SATA (AHCI), NVMe and USB disks; "
+            wrap(x, y + 90, tw, "No disks were found. Kandaka installs on SATA (AHCI), NVMe and USB disks; "
                                 "add one and start Setup again.", UI_TEXT2);
         for (int i = 0; i < s->ndisks; i++) {
             const SetupDisk *d = &s->disks[i];
@@ -235,9 +235,9 @@ static void setup_paint(WND *w)
             ksnprintf(buf, sizeof(buf), "%s  -  %s", d->dev->model[0] ? d->dev->model : "Disk", sz);
             GdiTextBold(r.x + 68, r.y + 12, buf, usable ? UI_TEXT : UI_TEXT3);
             if (d->too_small)  ksnprintf(buf, sizeof(buf), "%s: too small (needs 256 MB)", d->dev->name);
-            else if (d->boot)  ksnprintf(buf, sizeof(buf), "%s: NovaOS started from this disk", d->dev->name);
-            else if (d->can_reinstall) ksnprintf(buf, sizeof(buf), "%s: NovaOS is installed on it", d->dev->name);
-            else if (d->nova && d->fat_c) ksnprintf(buf, sizeof(buf), "%s: an older NovaOS (drive C: on FAT32)", d->dev->name);
+            else if (d->boot)  ksnprintf(buf, sizeof(buf), "%s: Kandaka started from this disk", d->dev->name);
+            else if (d->can_reinstall) ksnprintf(buf, sizeof(buf), "%s: Kandaka is installed on it", d->dev->name);
+            else if (d->nova && d->fat_c) ksnprintf(buf, sizeof(buf), "%s: an older Kandaka (drive C: on FAT32)", d->dev->name);
             else if (d->holds_c) ksnprintf(buf, sizeof(buf), "%s: drive C: is kept here now", d->dev->name);
             else if (d->can_beside) {
                 format_bytes(d->free_sectors * BLOCK_SECTOR, sz, sizeof(sz));
@@ -256,7 +256,7 @@ static void setup_paint(WND *w)
 
     case PG_HOW: {
         const SetupDisk *d = &s->disks[s->sel];
-        GdiTextLarge(x, y, "Where should NovaOS go?", UI_TEXT);
+        GdiTextLarge(x, y, "Where should Kandaka go?", UI_TEXT);
         format_bytes(d->bytes, sz, sizeof(sz));
         ksnprintf(buf, sizeof(buf), "%s (%s), %s:", d->dev->model[0] ? d->dev->model : "Disk", d->dev->name, sz);
         GdiTextT(x, y + 40, buf, UI_TEXT2);
@@ -265,7 +265,7 @@ static void setup_paint(WND *w)
         char opt[2][128];
         format_bytes(d->free_sectors * BLOCK_SECTOR, sz, sizeof(sz));
         if (keep == SETUP_REINSTALL)
-            ksnprintf(opt[0], sizeof(opt[0]), "Reinstall NovaOS, keeping drive C: and your files");
+            ksnprintf(opt[0], sizeof(opt[0]), "Reinstall Kandaka, keeping drive C: and your files");
         else if (keep == SETUP_BESIDE)
             ksnprintf(opt[0], sizeof(opt[0]), "Beside %s, in the %s of free space", d->windows ? "Windows" : "what is there", sz);
         else if (keep == SETUP_SHRINK) {
@@ -277,7 +277,7 @@ static void setup_paint(WND *w)
             format_bytes(SetupBesideBytes(), sz, sizeof(sz));
             ksnprintf(opt[0], sizeof(opt[0]), "Beside what is there (needs %s of free space)", sz);
         }
-        ksnprintf(opt[1], sizeof(opt[1]), "Erase the disk and give all of it to NovaOS");
+        ksnprintf(opt[1], sizeof(opt[1]), "Erase the disk and give all of it to Kandaka");
         for (int i = 0; i < 2; i++) {
             GdiRect r = off(r_how(i), c);
             bool on = s->beside == (i == 0), can = i || keep != SETUP_ERASE;
@@ -294,7 +294,7 @@ static void setup_paint(WND *w)
     case PG_CONFIRM: {
         const SetupDisk *d = &s->disks[s->sel];
         SetupHow how = chosen(s);
-        GdiTextLarge(x, y, how == SETUP_REINSTALL ? "Reinstall NovaOS?"
+        GdiTextLarge(x, y, how == SETUP_REINSTALL ? "Reinstall Kandaka?"
                          : how == SETUP_SHRINK ? (d->windows ? "Shrink Windows and install?" : "Shrink and install?")
                          : s->beside ? (d->windows ? "Install beside Windows?" : "Install beside what is there?")
                          : "Erase this disk?", UI_TEXT);
@@ -308,24 +308,24 @@ static void setup_paint(WND *w)
         GdiTextT(card.x + 68, card.y + 42, buf, UI_TEXT3);
         if (how != SETUP_REINSTALL)
             wrap(x, y + 144, tw, d->nova && d->fat_c
-                                 ? "Drive C: on this disk is FAT32, from an older NovaOS, and cannot be kept: drive C: "
+                                 ? "Drive C: on this disk is FAT32, from an older Kandaka, and cannot be kept: drive C: "
                                    "is NTFS now. Copy your files off it first."
-                                 : "Drive C: is a new NTFS volume, which keeps file permissions. NovaOS uses it in "
+                                 : "Drive C: is a new NTFS volume, which keeps file permissions. Kandaka uses it in "
                                    "place, as Windows does: your files are on the disk, not in memory.", UI_TEXT2);
         char warn[300];
         if (how == SETUP_BESIDE) {
             format_bytes(d->free_sectors * BLOCK_SECTOR, sz, sizeof(sz));
-            ksnprintf(warn, sizeof(warn), "NovaOS takes the %s of free space. The partitions already on the disk, "
+            ksnprintf(warn, sizeof(warn), "Kandaka takes the %s of free space. The partitions already on the disk, "
                       "and their files, are kept as they are.", sz);
         } else if (how == SETUP_SHRINK) {
             char to[24], used[24];
             format_bytes(d->shrink_to * BLOCK_SECTOR, to, sizeof(to));
             format_bytes(d->shrink_used, used, sizeof(used));
             ksnprintf(warn, sizeof(warn), "Windows' volume is made %s (its files use %s): files past its new end are "
-                      "moved, none are changed. NovaOS takes the room after it. Windows checks the volume when it next "
+                      "moved, none are changed. Kandaka takes the room after it. Windows checks the volume when it next "
                       "starts. Back up first if you can.", to, used);
         } else if (how == SETUP_REINSTALL)
-            ksnprintf(warn, sizeof(warn), "NovaOS's system files are replaced. Drive C: (the NOVADATA partition), with "
+            ksnprintf(warn, sizeof(warn), "Kandaka's system files are replaced. Drive C: (the NOVADATA partition), with "
                       "C:\\Users and all your files, is kept as it is.");
         int ny = how == SETUP_REINSTALL ? wrap(x, y + 144, tw, warn, UI_TEXT2)
                : s->beside ? wrap(x, y + 236, tw, warn, UI_TEXT2)
@@ -341,7 +341,7 @@ static void setup_paint(WND *w)
         break; }
 
     case PG_PROGRESS: {
-        GdiTextLarge(x, y, "Installing NovaOS", UI_TEXT);
+        GdiTextLarge(x, y, "Installing Kandaka", UI_TEXT);
         GdiTextT(x, y + 40, "This takes a moment. Don't turn off the PC.", UI_TEXT2);
         GdiRect bar = RECT(x, y + 110, tw, 8);
         GdiRoundRect(bar, 4, UI_CARD, GDI_TRANSPARENT);
@@ -354,23 +354,23 @@ static void setup_paint(WND *w)
 
     case PG_DONE: {
         const SetupDisk *d = &s->disks[s->sel];
-        GdiTextLarge(x, y, "NovaOS is installed", UI_TEXT);
-        ksnprintf(buf, sizeof(buf), "NovaOS is on %s (%s). ", d->dev->name, d->dev->model[0] ? d->dev->model : "disk");
+        GdiTextLarge(x, y, "Kandaka is installed", UI_TEXT);
+        ksnprintf(buf, sizeof(buf), "Kandaka is on %s (%s). ", d->dev->name, d->dev->model[0] ? d->dev->model : "disk");
         char msg[512];
         ksnprintf(msg, sizeof(msg), "%s%s%s", buf,
                   s->st.kept_c ? "Drive C: and your files on it were kept.\n"
                   : s->st.moved_c ? "Your files from this session were copied to it, and drive C: is saved there from now on.\n"
                                 : "Drive C: will be saved there once you start from it.\n",
                   !SetupIsLive() ? "Restart and choose that disk in the firmware's boot menu to start from it."
-                  : strcmp(SetupMediaName(), "disc") ? "Remove the installation USB stick, then restart to start NovaOS from the disk."
-                  : "Remove the installation disc, then restart to start NovaOS from the disk.");
+                  : strcmp(SetupMediaName(), "disc") ? "Remove the installation USB stick, then restart to start Kandaka from the disk."
+                  : "Remove the installation disc, then restart to start Kandaka from the disk.");
         wrap(x, y + 48, tw, msg, UI_TEXT2);
         button(off(r_next(c), c), "Restart now", true, true);
         button(off(r_back(c), c), "Close", false, true);
         break; }
 
     case PG_FAILED:
-        GdiTextLarge(x, y, "NovaOS could not be installed", UI_TEXT);
+        GdiTextLarge(x, y, "Kandaka could not be installed", UI_TEXT);
         wrap(x, y + 48, tw, s->st.error[0] ? s->st.error : "Something went wrong.", GDI_C(0xFF, 0x8A, 0x80));
         wrap(x, y + 120, tw, "The disk may be left partly written. You can run Setup again.", UI_TEXT3);
         button(off(r_next(c), c), "Close", true, true);
@@ -490,7 +490,7 @@ void SetupOpen(void)
     s->sel = -1;
     SetupGetStatus(&s->st);
     if (s->st.state == SETUP_RUNNING) s->page = PG_PROGRESS;   /* reopened while installing */
-    WND *w = AppCreateWindow(APP_SETUP, "Install NovaOS", W, H, UI_BG);
+    WND *w = AppCreateWindow(APP_SETUP, "Install Kandaka", W, H, UI_BG);
     if (!w) { kfree(s); return; }
     w->user     = s;
     w->on_paint = setup_paint;

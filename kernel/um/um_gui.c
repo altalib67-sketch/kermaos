@@ -848,6 +848,7 @@ static UINT64 sys_gui_create(UINT64 a1, UINT64 a2, UINT64 a3, UINT64 a4)
     bool activate = !(gc.flags & (GUI_POPUP | GUI_NOACTIVATE | GUI_HIDDEN));
     WND *w = WmCreateWindowEx(title[0] ? title : popup ? "" : "Program", frame, style,
                               GDI_C(0xF3, 0xF3, 0xF3), GDI_C(0x00, 0x78, 0xD4), gui_paint, g, activate);
+    if (w && !popup) AppPhaseNote("program-first-window", p->name);   /* (v5 launch telemetry) */
     if (w) {
         w->app = popup ? -1 : AppForProgram(p->name);   /* e.g. netsurf.exe -> its dock icon */
         if (!popup) {                       /* its icon: the program's own file */

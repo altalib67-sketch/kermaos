@@ -183,7 +183,7 @@ static const unsigned char *WINAPI g_GetString(unsigned name)
 {
     if (!current()) return 0;
     switch (name) {
-    case GL_VENDOR: return (const unsigned char *)"NovaOS";
+    case GL_VENDOR: return (const unsigned char *)"Kandaka";
     case GL_RENDERER: return (const unsigned char *)"GDI Generic";
     case GL_VERSION: return (const unsigned char *)"1.1.0";
     case GL_EXTENSIONS: return (const unsigned char *)"";

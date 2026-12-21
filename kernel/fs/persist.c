@@ -50,10 +50,10 @@
 #include "setup.h"
 #include "drives.h"
 
-#define DATA_ROOT     "\\NOVA\\C"
+#define DATA_ROOT     "\\KANDAKA\\C"
 #define DELETED_FILE  "DELETED.TXT"          /* in \NOVA */
 #define LINKS_FILE    "LINKS.TXT"            /* in \NOVA (FAT): the names of each hard-linked file */
-#define NTFS_META     "$NovaOS"              /* NTFS: the root folder that holds it */
+#define NTFS_META     "$Kandaka"              /* NTFS: the root folder that holds it */
 #define NTFS_DELETED  "Deleted.txt"
 #define DATA_LABEL    "NOVADATA"
 #define PANIC_FILE    "PANIC.TXT"            /* in \NOVA (FAT): set aside for a kernel crash report (um/um_crash.c) */
@@ -322,7 +322,7 @@ void PersistInit(void)
     if (pick < 0 && blank) g_vol = format_blank(blank);
     for (int i = 0; i < n && pick < 0 && !g_vol; i++) {
         FatEntry e;
-        if (c[i].vol && FatLookupPath(c[i].vol, "\\EFI\\NOVA\\kernel.elf", &e)) pick = i;
+        if (c[i].vol && FatLookupPath(c[i].vol, "\\EFI\\KANDAKA\\kernel.elf", &e)) pick = i;
     }
     if (pick >= 0 && c[pick].vol) g_vol = c[pick].vol;
     if (pick >= 0) g_lba = c[pick].lba;
@@ -391,12 +391,12 @@ static void panic_slot(bool take)
         memset(g_panic_buf, 0, PANIC_BYTES);
         if (!FatWriteFile(g_vol, (UINT32)g_nova_dir, PANIC_FILE, g_panic_buf, PANIC_BYTES) ||
             !FatLookup(g_vol, (UINT32)g_nova_dir, PANIC_FILE, &e) || !FatSync(g_vol)) {
-            kprintf("[PERSIST] Could not set aside \\NOVA\\%s for kernel crash reports\n", PANIC_FILE);
+            kprintf("[PERSIST] Could not set aside \\KANDAKA\\%s for kernel crash reports\n", PANIC_FILE);
             return;
         }
     }
     if (!FatContiguous(g_vol, &e, &lba)) {
-        kprintf("[PERSIST] \\NOVA\\%s is fragmented: kernel crash reports are not saved\n", PANIC_FILE);
+        kprintf("[PERSIST] \\KANDAKA\\%s is fragmented: kernel crash reports are not saved\n", PANIC_FILE);
         return;
     }
     g_panic_lba = lba;
@@ -1038,7 +1038,7 @@ void PersistLoad(void)
     if (g_vol) {
         RamfsSetMode(RAMFS_LOADING);
         FatEntry nova, root;
-        if (FatLookupPath(g_vol, "\\NOVA", &nova) && nova.dir) {
+        if (FatLookupPath(g_vol, "\\KANDAKA", &nova) && nova.dir) {
             g_nova_dir = nova.cluster;
             if (FatLookup(g_vol, (UINT32)g_nova_dir, "C", &root) && root.dir) {
                 g_root_dir = root.cluster;
@@ -1159,7 +1159,7 @@ static bool find_root(void)
 {
     if (g_vol) {
         UINT32 nova, root;
-        if (!FatMkdirPath(g_vol, "\\NOVA", &nova) || !FatMkdirPath(g_vol, DATA_ROOT, &root)) return false;
+        if (!FatMkdirPath(g_vol, "\\KANDAKA", &nova) || !FatMkdirPath(g_vol, DATA_ROOT, &root)) return false;
         g_nova_dir = nova;
         g_root_dir = root;
         return true;

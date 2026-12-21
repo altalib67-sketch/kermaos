@@ -113,7 +113,7 @@ static const struct { const WCHAR *source; WORD id; const WCHAR *text; } nova_ev
                                         L"Service Type:  %3%nService Start Type:  %4%nService Account:  %5" },
     { L"EventLog", 6005, L"The Event log service was started." },
     { L"EventLog", 6006, L"The Event log service was stopped." },
-    { L"EventLog", 6009, L"NovaOS %1, Windows NT %2 build %3." },
+    { L"EventLog", 6009, L"Kandaka %1, Windows NT %2 build %3." },
     { L"Microsoft-Windows-Eventlog", 104, L"The %1 log file was cleared." },
     { L"Microsoft-Windows-Eventlog", 1102, L"The audit log was cleared." },
     { L"Microsoft-Windows-Kernel-General", 12, L"The operating system started at system time %1." },

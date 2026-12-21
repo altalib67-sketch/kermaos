@@ -376,6 +376,24 @@ static void events_once(Xhci *x)
     spin_unlock_irqrestore(&g_usb_lock, s);
 }
 
+/* One step of a completion wait: spin for the first millisecond (a
+ * fast device completes there), then sleep a tick at a time, which
+ * hands the big kernel lock to the rest of the system.  The pause_cpu
+ * loop this replaces held the lock for the whole wait — and the wait
+ * only ended once 20M polls AND the 5 s deadline had both passed, so
+ * a single transfer a device never answers (a phone caught in the
+ * middle of its tethering re-enumeration, whose RNDIS function is
+ * simply not there yet) froze the whole machine for tens of seconds
+ * per transfer, back to back for as long as the caller retried.
+ * Sleeping polls keep the same 5 s bound; they just stop starving
+ * every other thread (the desktop, the input poll, the usb thread
+ * itself) while it runs. */
+static void wait_poll_step(UINT64 start)
+{
+    if (rdtsc() - start > g_tsc_per_tick / 10) UsbDelay(0);
+    else pause_cpu();
+}
+
 static void xhci_poll(UsbHc *hc)
 {
     process_events(X(hc));
@@ -391,8 +409,8 @@ static UINT8 command(Xhci *x, UINT64 param, UINT32 control, UINT8 *slot_out)
     doorbell(x, 0, 0);
     UINT8 code = 0;
     bool done = false;
-    UINT64 until = UsbDeadline(WAIT_MS);
-    for (int spins = SPIN_LONG; spins > 0 || !UsbPast(until); spins--) {
+    UINT64 until = UsbDeadline(WAIT_MS), start = rdtsc();
+    for (;;) {
         events_once(x);
         if (x->cmd_done && x->cmd_trb == at) {
             if (slot_out) *slot_out = x->cmd_slot;
@@ -400,7 +418,8 @@ static UINT8 command(Xhci *x, UINT64 param, UINT32 control, UINT8 *slot_out)
             done = true;
             break;
         }
-        pause_cpu();
+        if (UsbPast(until)) break;
+        wait_poll_step(start);
     }
     UsbFlagDrop(&x->cmd_busy);
     if (!done) kprintf("[USB] command %d timed out\n", (control >> 10) & 0x3F);
@@ -423,8 +442,8 @@ static int xhci_control(UsbHc *hc, UsbDev *d, const UsbSetup *s, bool *stalled)
         ring_push(&xd->ep0, phys(d->buf), len, TRB_TYPE(TRB_DATA) | (in ? TRB_DIR_IN : 0));
     ring_push(&xd->ep0, 0, 0, TRB_TYPE(TRB_STATUS) | TRB_IOC | (len && in ? 0 : TRB_DIR_IN));
     doorbell(x, xd->slot, 1);
-    UINT64 until = UsbDeadline(WAIT_MS);
-    for (int spins = SPIN_LONG; spins > 0 || !UsbPast(until); spins--) {
+    UINT64 until = UsbDeadline(WAIT_MS), start = rdtsc();
+    for (;;) {
         events_once(x);
         if (xd->ctl_done) {
             if (xd->ctl_code == CC_STALL) {
@@ -441,7 +460,8 @@ static int xhci_control(UsbHc *hc, UsbDev *d, const UsbSetup *s, bool *stalled)
             return len;
         }
         if (d->gone) return -1;
-        pause_cpu();
+        if (UsbPast(until)) break;
+        wait_poll_step(start);
     }
     kprintf("[USB] %s: control request %02x timed out\n", d->name, s->req);
     return -1;
@@ -593,11 +613,18 @@ wait:;
             if (done && (xp->code == CC_SUCCESS || xp->code == CC_SHORT_PACKET)) return (int)xp->moved;
             return USB_TIMED_OUT;
         }
-        /* A pipe that may wait long sleeps until the next tick between
-         * polls once a millisecond has gone by, rather than spin
-         * (UsbDelay(1) would sleep two: a Bluetooth radio, which takes a
-         * transfer per ACL packet, could not keep up with an A2DP stream) */
-        if (p->patient && rdtsc() - start > g_tsc_per_tick / 10) UsbDelay(0);
+        /* EVERY bulk wait sleeps until the next tick between polls
+         * once a millisecond has gone by (v5).  This used to sleep
+         * only for pipes marked patient, and spin on pause_cpu —
+         * kernel lock held — for the rest: a mass-storage pipe's
+         * 10 s timeout, chained over the CBW/data/CSW transfers and
+         * reset recoveries of one SCSI command, froze the whole
+         * machine whenever a device was caught mid-re-enumeration
+         * (the user's Samsung phone toggling tethering) and its bulk
+         * endpoints simply never answered.  Spinning is now only the
+         * first millisecond, for fast devices, exactly as in the
+         * command/control waits above. */
+        if (rdtsc() - start > g_tsc_per_tick / 10) UsbDelay(0);
         else pause_cpu();
     }
 }
@@ -785,10 +812,17 @@ static UINT8 xhci_port_reset(UsbHc *hc, int port)
     /* USB 3 ports enable themselves after link training; USB 2 ports need a reset */
     if (!(sc & PORT_PED)) {
         wr32(x->op, OP_PORTSC(port), (sc & PORT_PRESERVE) | PORT_PR);
-        for (int spins = SPIN_LONG; spins > 0; spins--) {
+        /* Time-bounded (1 s) and sleeping between polls (v5): this
+         * was a 20M-iteration pause_cpu spin with the kernel lock
+         * held, on the enumeration path of every plug event — a port
+         * whose reset completion never lands (a phone mid
+         * re-enumeration) held the whole machine for its duration. */
+        UINT64 until = UsbDeadline(1000), start = rdtsc();
+        for (;;) {
             sc = rd32(x->op, OP_PORTSC(port));
             if ((sc & PORT_PRC) && !(sc & PORT_PR)) break;
-            pause_cpu();
+            if (UsbPast(until)) break;
+            wait_poll_step(start);
         }
         wr32(x->op, OP_PORTSC(port), (sc & PORT_PRESERVE) | (sc & PORT_CHANGES));
     }
@@ -807,7 +841,8 @@ static void bios_handoff(Xhci *x)
         UINT32 v = rd32(x->cap, off);
         if ((v & 0xFF) == 1) {
             wr32(x->cap, off, v | (1u << 24));               /* OS owned */
-            for (int spins = SPIN_LONG; spins > 0 && (rd32(x->cap, off) & (1u << 16)); spins--)
+            UINT64 until = UsbDeadline(1000);                /* (v5: time-bounded, was a 20M spin) */
+            for (int spins = SPIN_LONG; spins > 0 && (rd32(x->cap, off) & (1u << 16)) && !UsbPast(until); spins--)
                 pause_cpu();
             wr32(x->cap, off + 4, rd32(x->cap, off + 4) & ~0x1Fu);   /* no SMIs */
             return;
@@ -820,8 +855,10 @@ static void bios_handoff(Xhci *x)
 
 static bool wait_sts(Xhci *x, UINT32 bits, bool set)
 {
+    UINT64 until = UsbDeadline(2000);                        /* (v5: time-bounded, was a 20M spin) */
     for (int spins = SPIN_LONG; spins > 0; spins--) {
         if (((rd32(x->op, OP_USBSTS) & bits) != 0) == set) return true;
+        if (UsbPast(until)) return false;
         pause_cpu();
     }
     return false;
@@ -835,7 +872,8 @@ static bool controller_program(Xhci *x)
     wr32(x->op, OP_USBCMD, rd32(x->op, OP_USBCMD) & ~CMD_RS);
     if (!wait_sts(x, STS_HCH, true)) return false;
     wr32(x->op, OP_USBCMD, CMD_HCRST);
-    for (int spins = SPIN_LONG; spins > 0 && (rd32(x->op, OP_USBCMD) & CMD_HCRST); spins--)
+    UINT64 rst_until = UsbDeadline(2000);                    /* (v5: time-bounded, was a 20M spin) */
+    for (int spins = SPIN_LONG; spins > 0 && (rd32(x->op, OP_USBCMD) & CMD_HCRST) && !UsbPast(rst_until); spins--)
         pause_cpu();
     if (!wait_sts(x, STS_CNR, false)) {
         kprintf("[USB] xHCI controller did not come out of reset\n");

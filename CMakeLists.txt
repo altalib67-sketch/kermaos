@@ -135,8 +135,8 @@ add_custom_target(copy_bootloader ALL DEPENDS "${CMAKE_BINARY_DIR}/bootx64.efi")
 #
 # Directory layout on the ESP:
 #   /EFI/BOOT/BOOTX64.EFI   — the bootloader (standard UEFI boot path)
-#   /EFI/NOVA/kernel.elf    — the kernel ELF
-#   /EFI/NOVA/Files/...     — the files beside the kernel (userland/files:
+#   /EFI/KANDAKA/kernel.elf    — the kernel ELF
+#   /EFI/KANDAKA/Files/...     — the files beside the kernel (userland/files:
 #                             wallpapers, icon sets, pictures)
 # -------------------------------------------------------------------------
 

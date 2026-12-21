@@ -232,7 +232,7 @@ static void auto_value(UINT32 i, char *v, int cap)
             n += (int)strlen(v + n);
         }
         break;
-    case 5: ksnprintf(v, cap, "NovaOS"); break;
+    case 5: ksnprintf(v, cap, "Kandaka"); break;
     case 6: case 7: {                                       /* "0.1.0": 0, then 1 */
         const char *p = ver;
         if (i == 7) { while (*p && *p != '.') p++; if (*p) p++; }

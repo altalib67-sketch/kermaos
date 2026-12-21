@@ -476,7 +476,7 @@ void PnpInit(void)
     PnpNode *n = kzalloc(sizeof(PnpNode));
     if (!n) return;
     copy_str(n->instance, sizeof(n->instance), "HTREE\\ROOT\\0");
-    copy_str(n->desc, sizeof(n->desc), "NovaOS");
+    copy_str(n->desc, sizeof(n->desc), "Kandaka");
     n->flags = PNP_STARTED;
     PnpAdd(0, n);                                       /* (ID 1: PNP_ROOT) */
 

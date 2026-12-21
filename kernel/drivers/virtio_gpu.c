@@ -1378,7 +1378,7 @@ static Vgpu *present_dev(void)
 {
     Vgpu *v = dev3d();
     if (!v) return NULL;
-    if (!g_pctx && (g_pctx = VgpuCtxCreate(CAPSET_VIRGL2, "NovaOS present")) != NULL)
+    if (!g_pctx && (g_pctx = VgpuCtxCreate(CAPSET_VIRGL2, "Kandaka present")) != NULL)
         g_psync = VgpuSyncCreate(g_pctx, 0);
     return g_pctx && g_psync ? v : NULL;
 }

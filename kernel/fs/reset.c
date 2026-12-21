@@ -100,7 +100,7 @@ static void report(void)
 {
     char text[512];
     int len = ksnprintf(text, sizeof(text),
-                        "Reset this PC (keep my files), NovaOS %s\r\n"
+                        "Reset this PC (keep my files), Kandaka %s\r\n"
                         "Removed: %d file(s) and folder(s): the apps and drivers installed, and the settings.\r\n"
                         "Kept: %d profile folder(s) of the accounts, and the accounts.\r\n",
                         NovaVersion(), g_removed, g_kept_users);

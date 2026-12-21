@@ -404,7 +404,7 @@ static NT_STATUS start(Kdev *k)
     }
     kfree(rd);
     if (!k->hid) {
-        kprintf("[%s] %04x:%04x: nothing in its reports NovaOS uses\n", tag(k), k->vid, k->pid);
+        kprintf("[%s] %04x:%04x: nothing in its reports Kandaka uses\n", tag(k), k->vid, k->pid);
         return NT_STATUS_UNSUCCESSFUL;
     }
     k->ids = HidReportIds(k->hid);
